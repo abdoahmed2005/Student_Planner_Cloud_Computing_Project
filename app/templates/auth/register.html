@@ -1,0 +1,76 @@
+{% extends "auth_base.html" %}
+{% from "macros.html" import csrf_field, field_error %}
+
+{% block title %}Create account{% endblock %}
+
+{% block content %}
+<div class="auth-card">
+  <div class="auth-card-head">
+    <span class="auth-kicker">Get started</span>
+    <h1>Create your student account</h1>
+    <p>Organize every course, deadline, and lecture file in one place.</p>
+  </div>
+
+  {% if oauth_providers %}
+  <div class="d-grid gap-2 mb-3">
+    {% for provider in oauth_providers %}
+    <a class="btn btn-outline-secondary btn-lg oauth-btn" href="{{ url_for('auth.oauth_login', provider=provider.name) }}">
+      <i class="bi {{ provider.icon }}"></i> Continue with {{ provider.label }}
+    </a>
+    {% endfor %}
+  </div>
+  <div class="auth-divider"><span>or create with email</span></div>
+  {% endif %}
+
+  <form method="post" action="{{ url_for('auth.register') }}" data-loading novalidate>
+    {{ csrf_field() }}
+
+    <div class="mb-3">
+      <label class="form-label" for="full_name">Full name</label>
+      <div class="input-group">
+        <span class="input-group-text"><i class="bi bi-person"></i></span>
+        <input class="form-control {{ 'is-invalid' if errors.get('full_name') }}"
+               type="text" id="full_name" name="full_name"
+               value="{{ form.get('full_name', '') }}" autocomplete="name"
+               placeholder="Alex Student" required autofocus>
+      </div>
+      {{ field_error(errors, 'full_name') }}
+    </div>
+
+    <div class="mb-3">
+      <label class="form-label" for="email">Email address</label>
+      <div class="input-group">
+        <span class="input-group-text"><i class="bi bi-envelope"></i></span>
+        <input class="form-control {{ 'is-invalid' if errors.get('email') }}"
+               type="email" id="email" name="email" value="{{ form.get('email', '') }}"
+               autocomplete="email" placeholder="you@university.edu" required>
+      </div>
+      {{ field_error(errors, 'email') }}
+    </div>
+
+    <div class="row g-3 mb-3">
+      <div class="col-md-6">
+        <label class="form-label" for="password">Password</label>
+        <input class="form-control {{ 'is-invalid' if errors.get('password') }}"
+               type="password" id="password" name="password"
+               autocomplete="new-password" placeholder="At least 8 characters" required>
+        {{ field_error(errors, 'password') }}
+      </div>
+      <div class="col-md-6">
+        <label class="form-label" for="confirm_password">Confirm password</label>
+        <input class="form-control {{ 'is-invalid' if errors.get('confirm_password') }}"
+               type="password" id="confirm_password" name="confirm_password"
+               autocomplete="new-password" placeholder="Repeat your password" required>
+        {{ field_error(errors, 'confirm_password') }}
+      </div>
+    </div>
+    <p class="form-hint mb-4">Use at least 8 characters with at least one letter and one number.</p>
+
+    <button class="btn btn-primary btn-lg w-100" type="submit">
+      <span class="btn-label"><i class="bi bi-person-plus"></i> Create account</span>
+    </button>
+  </form>
+
+  <p class="auth-switch">Already have an account? <a href="{{ url_for('auth.login') }}">Log in</a></p>
+</div>
+{% endblock %}

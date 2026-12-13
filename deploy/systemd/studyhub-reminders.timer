@@ -1,0 +1,16 @@
+[Unit]
+Description=Daily StudyHub deadline reminders (08:00 server time)
+
+[Timer]
+# Runs once a day. "Tomorrow" is computed in APP_TIMEZONE, so the exact hour
+# only affects when the email arrives, not which tasks are included.
+# 08:00 on an EC2 instance left in UTC = 10:00 in Africa/Cairo. To make the
+# email arrive at 08:00 local time instead, either set the server timezone
+# (sudo timedatectl set-timezone Africa/Cairo) or move this to 06:00.
+OnCalendar=*-*-* 08:00:00
+Persistent=true
+RandomizedDelaySec=300
+Unit=studyhub-reminders.service
+
+[Install]
+WantedBy=timers.target

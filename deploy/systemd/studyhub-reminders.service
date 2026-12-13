@@ -1,0 +1,12 @@
+[Unit]
+Description=StudyHub - email reminders for tasks due tomorrow
+Documentation=file:///opt/studyhub/README.md
+Requires=studyhub.service
+After=studyhub.service network-online.target
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+WorkingDirectory=/opt/studyhub
+ExecStart=/usr/bin/docker compose -f compose.yaml -f deploy/compose.prod.yaml exec -T app flask --app app notify-due-tasks
+TimeoutStartSec=600

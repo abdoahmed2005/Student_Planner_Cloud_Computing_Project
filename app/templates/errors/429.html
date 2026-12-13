@@ -1,0 +1,10 @@
+{% extends "auth_base.html" %}
+{% block title %}Too many requests{% endblock %}
+{% block content %}
+<div class="auth-card error-card">
+  <span class="error-code">429</span>
+  <h1>Too many requests</h1>
+  <p>You have tried this too many times. Please wait a moment and try again.</p>
+  <a class="btn btn-primary" href="{{ url_for('auth.login') }}"><i class="bi bi-arrow-left"></i> Back to login</a>
+</div>
+{% endblock %}

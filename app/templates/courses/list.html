@@ -1,0 +1,184 @@
+{% extends "base.html" %}
+{% from "macros.html" import csrf_field, field_error, empty_state %}
+
+{% block title %}Courses{% endblock %}
+{% block eyebrow %}Course library{% endblock %}
+{% block page_title %}Courses{% endblock %}
+
+{% block content %}
+<div class="page-toolbar">
+  <div>
+    <p class="page-lead">Group your assignments and lecture materials by course.</p>
+  </div>
+  <button class="btn btn-primary" type="button" data-bs-toggle="modal" data-bs-target="#courseCreateModal">
+    <i class="bi bi-plus-lg"></i> New course
+  </button>
+</div>
+
+{% if courses %}
+<div class="row g-4">
+  {% for course in courses %}
+  {% set stats = progress.get(course.id, {'total': 0, 'completed': 0, 'pct': 0}) %}
+  <div class="col-md-6 col-xxl-4">
+    <article class="course-card">
+      <div class="course-card-top">
+        <span class="course-code">{{ course.course_code }}</span>
+        <span class="chip">{{ course.semester or 'No semester' }}</span>
+      </div>
+      <h3><a href="{{ url_for('courses.detail', course_id=course.id) }}">{{ course.course_name }}</a></h3>
+      <p class="course-desc">{{ course.description|truncate(120) if course.description else 'No description added yet.' }}</p>
+      <div class="course-meta">
+        <span><i class="bi bi-person"></i> {{ course.instructor or 'Instructor not set' }}</span>
+      </div>
+      <div class="course-progress-block">
+        <div class="d-flex justify-content-between">
+          <small>{{ stats.completed }}/{{ stats.total }} tasks complete</small>
+          <strong>{{ stats.pct }}%</strong>
+        </div>
+        <div class="progress">
+          <div class="progress-bar" style="width: {{ stats.pct }}%" role="progressbar"
+               aria-valuenow="{{ stats.pct }}" aria-valuemin="0" aria-valuemax="100"></div>
+        </div>
+      </div>
+      <div class="course-stats">
+        <span><i class="bi bi-check2-square"></i> {{ stats.total }} tasks</span>
+        <span><i class="bi bi-folder2"></i> {{ course.materials|length }} materials</span>
+      </div>
+      <div class="course-actions">
+        <a class="btn btn-sm btn-outline-primary" href="{{ url_for('courses.detail', course_id=course.id) }}">
+          <i class="bi bi-box-arrow-up-right"></i> Open
+        </a>
+        <a class="btn btn-sm btn-ghost" href="{{ url_for('courses.index', edit=course.id) }}">
+          <i class="bi bi-pencil"></i> Edit
+        </a>
+        <button class="btn btn-sm btn-ghost-danger ms-auto" type="button"
+                data-bs-toggle="modal" data-bs-target="#deleteModal"
+                data-delete-action="{{ url_for('courses.delete', course_id=course.id) }}"
+                data-delete-name="{{ course.course_name }}"
+                data-delete-detail="This also deletes {{ stats.total }} task(s) and {{ course.materials|length }} study material(s).">
+          <i class="bi bi-trash3"></i> Delete
+        </button>
+      </div>
+    </article>
+  </div>
+  {% endfor %}
+</div>
+{% else %}
+{{ empty_state('bi-journal-plus', 'No courses yet', 'Create a course to start organizing assignments, deadlines, and lecture files.', url_for('courses.index', new=1), 'Add your first course') }}
+{% endif %}
+
+<!-- Create course -->
+<div class="modal fade" id="courseCreateModal" tabindex="-1" aria-labelledby="courseCreateTitle" aria-hidden="true">
+  <div class="modal-dialog modal-dialog-centered modal-lg">
+    <div class="modal-content">
+      <form method="post" action="{{ url_for('courses.create') }}">
+        {{ csrf_field() }}
+        <div class="modal-header">
+          <div>
+            <span class="modal-kicker">New course</span>
+            <h2 class="modal-title" id="courseCreateTitle">Add a course</h2>
+          </div>
+          <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+        </div>
+        <div class="modal-body">
+          {% if errors and open_modal == 'courseCreateModal' and errors.get('form') %}
+          <div class="alert alert-danger">{{ errors.get('form') }}</div>
+          {% endif %}
+          <div class="row g-3">
+            <div class="col-md-8">
+              <label class="form-label" for="create_course_name">Course name <span class="req">*</span></label>
+              <input class="form-control {{ 'is-invalid' if errors.get('course_name') and open_modal == 'courseCreateModal' }}"
+                     id="create_course_name" name="course_name" maxlength="150" required
+                     value="{{ form.get('course_name', '') }}" placeholder="Introduction to Computer Science">
+              {{ field_error(errors, 'course_name') if open_modal == 'courseCreateModal' }}
+            </div>
+            <div class="col-md-4">
+              <label class="form-label" for="create_course_code">Course code <span class="req">*</span></label>
+              <input class="form-control text-uppercase {{ 'is-invalid' if errors.get('course_code') and open_modal == 'courseCreateModal' }}"
+                     id="create_course_code" name="course_code" maxlength="20" required
+                     value="{{ form.get('course_code', '') }}" placeholder="CSE101">
+              {{ field_error(errors, 'course_code') if open_modal == 'courseCreateModal' }}
+            </div>
+            <div class="col-md-6">
+              <label class="form-label" for="create_instructor">Instructor <span class="text-muted">(optional)</span></label>
+              <input class="form-control" id="create_instructor" name="instructor" maxlength="120"
+                     value="{{ form.get('instructor', '') }}" placeholder="Dr. Smith">
+            </div>
+            <div class="col-md-6">
+              <label class="form-label" for="create_semester">Semester <span class="text-muted">(optional)</span></label>
+              <input class="form-control" id="create_semester" name="semester" maxlength="50"
+                     value="{{ form.get('semester', '') }}" placeholder="Fall 2026">
+            </div>
+            <div class="col-12">
+              <label class="form-label" for="create_description">Description <span class="text-muted">(optional)</span></label>
+              <textarea class="form-control" id="create_description" name="description" rows="3" maxlength="2000"
+                        placeholder="What is this course about?">{{ form.get('description', '') }}</textarea>
+            </div>
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-ghost" data-bs-dismiss="modal">Cancel</button>
+          <button type="submit" class="btn btn-primary"><i class="bi bi-plus-lg"></i> Create course</button>
+        </div>
+      </form>
+    </div>
+  </div>
+</div>
+
+<!-- Edit course -->
+<div class="modal fade" id="courseEditModal" tabindex="-1" aria-labelledby="courseEditTitle" aria-hidden="true">
+  <div class="modal-dialog modal-dialog-centered modal-lg">
+    <div class="modal-content">
+      <form method="post" id="courseEditForm"
+            action="{{ url_for('courses.edit', course_id=edit_course.id) if edit_course else '#' }}">
+        {{ csrf_field() }}
+        <div class="modal-header">
+          <div>
+            <span class="modal-kicker">Update course</span>
+            <h2 class="modal-title" id="courseEditTitle">Edit course</h2>
+          </div>
+          <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+        </div>
+        <div class="modal-body">
+          <div class="row g-3">
+            <div class="col-md-8">
+              <label class="form-label" for="edit_course_name">Course name <span class="req">*</span></label>
+              <input class="form-control {{ 'is-invalid' if errors.get('course_name') and open_modal == 'courseEditModal' }}"
+                     id="edit_course_name" name="course_name" maxlength="150" required
+                     value="{{ form.get('course_name', edit_course.course_name if edit_course else '') }}">
+              {{ field_error(errors, 'course_name') if open_modal == 'courseEditModal' }}
+            </div>
+            <div class="col-md-4">
+              <label class="form-label" for="edit_course_code">Course code <span class="req">*</span></label>
+              <input class="form-control text-uppercase {{ 'is-invalid' if errors.get('course_code') and open_modal == 'courseEditModal' }}"
+                     id="edit_course_code" name="course_code" maxlength="20" required
+                     value="{{ form.get('course_code', edit_course.course_code if edit_course else '') }}">
+              {{ field_error(errors, 'course_code') if open_modal == 'courseEditModal' }}
+            </div>
+            <div class="col-md-6">
+              <label class="form-label" for="edit_instructor">Instructor</label>
+              <input class="form-control" id="edit_instructor" name="instructor" maxlength="120"
+                     value="{{ form.get('instructor', edit_course.instructor or '' if edit_course else '') }}">
+            </div>
+            <div class="col-md-6">
+              <label class="form-label" for="edit_semester">Semester</label>
+              <input class="form-control" id="edit_semester" name="semester" maxlength="50"
+                     value="{{ form.get('semester', edit_course.semester or '' if edit_course else '') }}">
+            </div>
+            <div class="col-12">
+              <label class="form-label" for="edit_description">Description</label>
+              <textarea class="form-control" id="edit_description" name="description" rows="3" maxlength="2000">{{ form.get('description', edit_course.description or '' if edit_course else '') }}</textarea>
+            </div>
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-ghost" data-bs-dismiss="modal">Cancel</button>
+          <button type="submit" class="btn btn-primary"><i class="bi bi-check2"></i> Save changes</button>
+        </div>
+      </form>
+    </div>
+  </div>
+</div>
+
+{% include "_delete_modal.html" %}
+{% endblock %}

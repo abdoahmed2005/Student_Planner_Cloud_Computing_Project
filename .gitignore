@@ -1,0 +1,16 @@
+.env
+.env.*
+!.env.example
+!.env.production.example
+*.pem
+client_secret_*.json
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.venv/
+venv/
+instance/
+*.sqlite3
+*.log
+.DS_Store
+Thumbs.db

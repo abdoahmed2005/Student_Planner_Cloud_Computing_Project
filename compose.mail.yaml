@@ -1,0 +1,31 @@
+# Local test inbox for email flows (Mailpit).
+#
+# Start it alone for the host-run Flask dev server:
+#   docker compose -f compose.yaml -f compose.mail.yaml up -d mailpit
+#   (set MAIL_SERVER=127.0.0.1 and MAIL_PORT=1025 in .env)
+#
+# Or start the containerized stack with email capture:
+#   docker compose -f compose.yaml -f compose.mail.yaml up -d --build
+#   (the app override below points the container at the mailpit service)
+#
+# Web UI / captured messages: http://127.0.0.1:8025
+# Never use Mailpit in production; it captures mail instead of delivering it.
+
+services:
+  mailpit:
+    image: axllent/mailpit:latest
+    ports:
+      - "127.0.0.1:1025:1025"
+      - "127.0.0.1:8025:8025"
+    restart: unless-stopped
+    networks:
+      - appnet
+
+  app:
+    environment:
+      MAIL_SERVER: mailpit
+      MAIL_PORT: 1025
+      MAIL_USE_TLS: 0
+      MAIL_USE_SSL: 0
+      MAIL_USERNAME: ""
+      MAIL_PASSWORD: ""

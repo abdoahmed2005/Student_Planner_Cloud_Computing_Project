@@ -1,0 +1,8 @@
+Hi there,
+
+This is a test message from StudyHub.
+
+If you received it, the SMTP settings are correct and password-reset emails
+will use the same delivery path.
+
+— StudyHub

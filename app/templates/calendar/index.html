@@ -1,0 +1,41 @@
+{% extends "base.html" %}
+
+{% block title %}Calendar{% endblock %}
+{% block eyebrow %}Deadline view{% endblock %}
+{% block page_title %}Calendar{% endblock %}
+
+{% block head %}
+<link href="https://cdn.jsdelivr.net/npm/fullcalendar@6.1.15/index.global.min.css" rel="stylesheet">
+{% endblock %}
+
+{% block content %}
+<div class="page-toolbar">
+  <div>
+    <p class="page-lead">See every deadline by date, including overdue work that still needs attention.</p>
+  </div>
+  <a class="btn btn-primary" href="{{ url_for('tasks.index', new=1) }}">
+    <i class="bi bi-plus-lg"></i> New task
+  </a>
+</div>
+
+<div class="calendar-legend">
+  <span><i class="dot dot-red"></i> Overdue</span>
+  <span><i class="dot dot-amber"></i> High priority</span>
+  <span><i class="dot dot-sky"></i> Medium priority</span>
+  <span><i class="dot dot-green"></i> Low priority</span>
+  <span><i class="dot dot-slate"></i> Completed</span>
+</div>
+
+<div class="card-panel calendar-panel">
+  <div id="calendar" data-events-url="{{ url_for('calendar.events') }}"></div>
+</div>
+
+<p class="form-hint mt-3 mb-0">
+  <i class="bi bi-info-circle"></i> Click a task to open it. Dates are shown without a time because tasks are due on a specific day.
+</p>
+{% endblock %}
+
+{% block scripts %}
+<script src="https://cdn.jsdelivr.net/npm/fullcalendar@6.1.15/index.global.min.js"></script>
+<script src="{{ url_for('static', filename='js/calendar.js') }}"></script>
+{% endblock %}

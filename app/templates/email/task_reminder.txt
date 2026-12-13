@@ -1,0 +1,14 @@
+Hi {{ first_name }},
+
+{% if count == 1 %}One task is{% else %}{{ count }} tasks are{% endif %} due {{ when_label }} ({{ due_date|datefmt }}).
+{% for task in tasks %}
+- {{ task.title }}
+  Course: {{ task.course }}{% if task.course_name %} - {{ task.course_name }}{% endif %}
+  Priority: {{ task.priority }} | Status: {{ task.status }}
+{% endfor %}
+Open StudyHub to review or update them:
+{{ tasks_url }}
+
+Marking a task as completed stops reminders for it.
+
+— StudyHub

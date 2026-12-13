@@ -1,0 +1,228 @@
+{% extends "base.html" %}
+{% from "macros.html" import stat_card, priority_badge, status_badge, due_label, empty_state, csrf_field %}
+
+{% block title %}Dashboard{% endblock %}
+{% block eyebrow %}Overview{% endblock %}
+{% block page_title %}Dashboard{% endblock %}
+
+{% block content %}
+<section class="welcome-band">
+  <div>
+    <span class="welcome-kicker"><i class="bi bi-stars"></i> Your academic workspace</span>
+    <h2>Welcome back, {{ current_user.full_name.split()[0] }}.</h2>
+    <p>Here is how your semester is shaping up today.</p>
+  </div>
+  <div class="quick-actions">
+    <a class="btn btn-primary" href="{{ url_for('courses.index', new=1) }}">
+      <i class="bi bi-journal-plus"></i> Add course
+    </a>
+    <a class="btn btn-outline-primary" href="{{ url_for('tasks.index', new=1) }}">
+      <i class="bi bi-plus-lg"></i> Create task
+    </a>
+    <a class="btn btn-outline-primary" href="{{ url_for('materials.index', upload=1) }}">
+      <i class="bi bi-cloud-arrow-up"></i> Upload material
+    </a>
+  </div>
+</section>
+
+<div class="row g-3 mb-4">
+  {{ stat_card('bi-journal-bookmark', 'Courses', total_courses, 'indigo', 'Active this term') }}
+  {{ stat_card('bi-list-check', 'Total tasks', total_tasks, 'slate', 'Across all courses') }}
+  {{ stat_card('bi-hourglass-split', 'Pending', pending_count, 'amber', 'Not started') }}
+  {{ stat_card('bi-arrow-repeat', 'In progress', in_progress_count, 'sky', 'Underway') }}
+  {{ stat_card('bi-check2-circle', 'Completed', completed_count, 'green', completion_pct ~ '% done') }}
+  {{ stat_card('bi-exclamation-triangle', 'Overdue', overdue_count, 'red', 'Needs attention') }}
+</div>
+
+<div class="row g-4 mb-4">
+  <div class="col-xl-7">
+    <div class="card-panel h-100">
+      <div class="panel-head">
+        <div>
+          <span class="panel-kicker">Next up</span>
+          <h3>Upcoming deadlines</h3>
+        </div>
+        <a class="panel-link" href="{{ url_for('tasks.index', status='Pending', sort='due_asc') }}">View all <i class="bi bi-arrow-right"></i></a>
+      </div>
+
+      {% if upcoming_tasks %}
+      <div class="deadline-list">
+        {% for task in upcoming_tasks %}
+        <a class="deadline-item" href="{{ url_for('tasks.index', focus=task.id) }}">
+          <span class="date-block">
+            <strong>{{ task.due_date.strftime('%d') }}</strong>
+            <small>{{ task.due_date.strftime('%b') }}</small>
+          </span>
+          <span class="deadline-main">
+            <strong>{{ task.title }}</strong>
+            <small><i class="bi bi-journal-text"></i> {{ task.course.course_code }} · {{ task.course.course_name }}</small>
+          </span>
+          <span class="deadline-meta">
+            {{ priority_badge(task.priority) }}
+            {{ due_label(task) }}
+          </span>
+        </a>
+        {% endfor %}
+      </div>
+      {% else %}
+      <div class="mini-empty">
+        <i class="bi bi-calendar-check"></i>
+        <p>No deadlines in the next 7 days. Enjoy the breathing room.</p>
+      </div>
+      {% endif %}
+    </div>
+  </div>
+
+  <div class="col-xl-5">
+    <div class="card-panel h-100">
+      <div class="panel-head">
+        <div>
+          <span class="panel-kicker">Momentum</span>
+          <h3>Study progress</h3>
+        </div>
+        <span class="chip">{{ completed_count }}/{{ total_tasks }} complete</span>
+      </div>
+
+      {% if total_tasks %}
+      <div class="chart-wrap">
+        <canvas id="progressChart" aria-label="Task completion chart" role="img"></canvas>
+        <div class="chart-center">
+          <strong>{{ completion_pct }}%</strong>
+          <span>completed</span>
+        </div>
+      </div>
+      <div class="progress-summary">
+        <span><i class="dot dot-green"></i>{{ completed_count }} completed</span>
+        <span><i class="dot dot-sky"></i>{{ in_progress_count }} in progress</span>
+        <span><i class="dot dot-slate"></i>{{ pending_count }} pending</span>
+        <span><i class="dot dot-red"></i>{{ overdue_count }} overdue</span>
+      </div>
+      {% else %}
+      <div class="mini-empty">
+        <i class="bi bi-graph-up-arrow"></i>
+        <p>Your progress chart appears after you create your first task.</p>
+        <a class="btn btn-sm btn-outline-primary" href="{{ url_for('tasks.index', new=1) }}">Create a task</a>
+      </div>
+      {% endif %}
+    </div>
+  </div>
+</div>
+
+<div class="row g-4 mb-4">
+  <div class="col-xl-6">
+    <div class="card-panel h-100">
+      <div class="panel-head">
+        <div>
+          <span class="panel-kicker">Focus</span>
+          <h3>Today's tasks</h3>
+        </div>
+        <span class="chip">{{ today_tasks|length }} due</span>
+      </div>
+
+      {% if today_tasks %}
+      <div class="task-stack">
+        {% for task in today_tasks %}
+        <div class="task-row">
+          <div class="task-row-main">
+            <strong>{{ task.title }}</strong>
+            <small><i class="bi bi-journal-text"></i> {{ task.course.course_code }} · {{ priority_badge(task.priority) }}</small>
+          </div>
+          <form method="post" action="{{ url_for('tasks.update_status', task_id=task.id) }}">
+            {{ csrf_field() }}
+            <input type="hidden" name="status" value="Completed">
+            <input type="hidden" name="next" value="{{ request.full_path }}">
+            <button class="btn btn-sm btn-done" type="submit" title="Mark as completed">
+              <i class="bi bi-check2"></i>
+            </button>
+          </form>
+        </div>
+        {% endfor %}
+      </div>
+      {% else %}
+      <div class="mini-empty">
+        <i class="bi bi-sun"></i>
+        <p>Nothing due today. A good moment to get ahead.</p>
+      </div>
+      {% endif %}
+    </div>
+  </div>
+
+  <div class="col-xl-6">
+    <div class="card-panel h-100">
+      <div class="panel-head">
+        <div>
+          <span class="panel-kicker">Timeline</span>
+          <h3>Recent activity</h3>
+        </div>
+        <a class="panel-link" href="{{ url_for('tasks.index', sort='created_desc') }}">All tasks <i class="bi bi-arrow-right"></i></a>
+      </div>
+
+      {% if recent_tasks %}
+      <div class="activity-list">
+        {% for task in recent_tasks %}
+        <a class="activity-item" href="{{ url_for('tasks.index', focus=task.id) }}">
+          <span class="activity-icon {{ 'is-complete' if task.status == 'Completed' }}">
+            <i class="bi {{ 'bi-check2' if task.status == 'Completed' else 'bi-pencil' }}"></i>
+          </span>
+          <span class="activity-main">
+            <strong>{{ task.title }}</strong>
+            <small>{{ 'Task completed' if task.status == 'Completed' else 'Task updated' }} · {{ task.updated_at|datetimefmt('%b %d, %H:%M') }}</small>
+          </span>
+          {{ status_badge(task.status) }}
+        </a>
+        {% endfor %}
+      </div>
+      {% else %}
+      <div class="mini-empty">
+        <i class="bi bi-clock-history"></i>
+        <p>Recent task activity will appear here.</p>
+      </div>
+      {% endif %}
+    </div>
+  </div>
+</div>
+
+<div class="card-panel">
+  <div class="panel-head">
+    <div>
+      <span class="panel-kicker">By course</span>
+      <h3>Course progress</h3>
+    </div>
+    <a class="panel-link" href="{{ url_for('courses.index') }}">Manage courses <i class="bi bi-arrow-right"></i></a>
+  </div>
+
+  {% if course_rows %}
+  <div class="course-progress-list">
+    {% for row in course_rows %}
+    <a class="course-progress-row" href="{{ url_for('courses.detail', course_id=row.course.id) }}">
+      <span class="course-code">{{ row.course.course_code }}</span>
+      <span class="course-name">
+        <strong>{{ row.course.course_name }}</strong>
+        <small>{{ row.completed }} of {{ row.total }} tasks completed</small>
+      </span>
+      <span class="progress course-progress">
+        <span class="progress-bar" style="width: {{ row.pct }}%" role="progressbar"
+              aria-valuenow="{{ row.pct }}" aria-valuemin="0" aria-valuemax="100"></span>
+      </span>
+      <span class="course-pct">{{ row.pct }}%</span>
+    </a>
+    {% endfor %}
+  </div>
+  {% else %}
+  {{ empty_state('bi-journal-plus', 'Add your first course', 'Courses keep tasks and study materials organized by subject.', url_for('courses.index', new=1), 'Add a course') }}
+  {% endif %}
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+  window.studyDashboard = {{ {
+    'completed': completed_count,
+    'pending': pending_count,
+    'in_progress': in_progress_count,
+    'overdue': overdue_count
+  }|tojson }};
+</script>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.4/dist/chart.umd.min.js"></script>
+<script src="{{ url_for('static', filename='js/dashboard.js') }}"></script>
+{% endblock %}

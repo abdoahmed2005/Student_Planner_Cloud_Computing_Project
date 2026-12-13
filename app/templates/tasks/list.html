@@ -1,0 +1,331 @@
+{% extends "base.html" %}
+{% from "macros.html" import csrf_field, field_error, priority_badge, status_badge, due_label, empty_state %}
+
+{% block title %}Tasks{% endblock %}
+{% block eyebrow %}Academic work{% endblock %}
+{% block page_title %}Study tasks{% endblock %}
+
+{% macro page_url(p) -%}
+{{ url_for('tasks.index') }}?page={{ p }}{% if pagination_query %}&{{ pagination_query }}{% endif %}
+{%- endmacro %}
+
+{% block content %}
+<div class="page-toolbar">
+  <div>
+    <p class="page-lead">Track assignments, quizzes, projects, and study sessions in one list.</p>
+  </div>
+  <button class="btn btn-primary" type="button" data-bs-toggle="modal" data-bs-target="#taskCreateModal">
+    <i class="bi bi-plus-lg"></i> New task
+  </button>
+</div>
+
+<form class="filter-bar" method="get" action="{{ url_for('tasks.index') }}">
+  <div class="filter-search">
+    <i class="bi bi-search"></i>
+    <input class="form-control" type="search" name="q" value="{{ q }}" maxlength="100"
+           placeholder="Search tasks by title or description" aria-label="Search tasks">
+  </div>
+  <select class="form-select" name="status" aria-label="Filter by status">
+    {% for option in ['All', 'Pending', 'In Progress', 'Completed', 'Overdue'] %}
+    <option value="{{ option }}" {{ 'selected' if status == option }}>{{ 'All statuses' if option == 'All' else option }}</option>
+    {% endfor %}
+  </select>
+  <select class="form-select" name="priority" aria-label="Filter by priority">
+    {% for option in ['All', 'Low', 'Medium', 'High'] %}
+    <option value="{{ option }}" {{ 'selected' if priority == option }}>{{ 'All priorities' if option == 'All' else option }}</option>
+    {% endfor %}
+  </select>
+  <select class="form-select" name="course" aria-label="Filter by course">
+    <option value="">All courses</option>
+    {% for course in courses %}
+    <option value="{{ course.id }}" {{ 'selected' if course_id == course.id }}>{{ course.course_code }} — {{ course.course_name }}</option>
+    {% endfor %}
+  </select>
+  <select class="form-select" name="sort" aria-label="Sort tasks">
+    <option value="due_asc" {{ 'selected' if sort == 'due_asc' }}>Due soonest</option>
+    <option value="due_desc" {{ 'selected' if sort == 'due_desc' }}>Due latest</option>
+    <option value="priority" {{ 'selected' if sort == 'priority' }}>Priority</option>
+    <option value="created_desc" {{ 'selected' if sort == 'created_desc' }}>Recently created</option>
+  </select>
+  <button class="btn btn-outline-primary" type="submit"><i class="bi bi-funnel"></i> Apply</button>
+  {% if q or status != 'All' or priority != 'All' or course_id %}
+  <a class="btn btn-ghost" href="{{ url_for('tasks.index') }}">Reset</a>
+  {% endif %}
+</form>
+
+{% if tasks %}
+<div class="card-panel p-0 overflow-hidden">
+  <div class="table-responsive">
+    <table class="table app-table align-middle mb-0">
+      <thead>
+        <tr>
+          <th>Task</th>
+          <th>Course</th>
+          <th>Due</th>
+          <th>Priority</th>
+          <th>Status</th>
+          <th>Updated</th>
+          <th class="text-end">Actions</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for task in tasks %}
+        <tr class="{{ 'row-overdue' if task.is_overdue }}">
+          <td>
+            <a class="table-title" href="{{ url_for('tasks.index', focus=task.id) }}">{{ task.title }}</a>
+            {% if task.description %}
+            <small class="table-sub">{{ task.description|truncate(72) }}</small>
+            {% endif %}
+          </td>
+          <td>
+            <a class="course-chip" href="{{ url_for('courses.detail', course_id=task.course.id) }}">{{ task.course.course_code }}</a>
+          </td>
+          <td>{{ due_label(task) }}</td>
+          <td>{{ priority_badge(task.priority) }}</td>
+          <td>
+            <form method="post" action="{{ url_for('tasks.update_status', task_id=task.id) }}" class="status-form">
+              {{ csrf_field() }}
+              <input type="hidden" name="next" value="{{ request.full_path }}">
+              <select class="form-select form-select-sm status-select status-{{ task.status|lower|replace(' ', '-') }}"
+                      name="status" data-auto-submit aria-label="Change status for {{ task.title }}">
+                {% for option in ['Pending', 'In Progress', 'Completed'] %}
+                <option value="{{ option }}" {{ 'selected' if task.status == option }}>{{ option }}</option>
+                {% endfor %}
+              </select>
+            </form>
+          </td>
+          <td><span class="table-sub">{{ task.updated_at|datefmt('%b %d') }}</span></td>
+          <td class="text-end text-nowrap">
+            <button class="btn btn-sm btn-ghost js-edit-task" type="button"
+                    data-bs-toggle="modal" data-bs-target="#taskEditModal"
+                    data-action="{{ url_for('tasks.edit', task_id=task.id) }}"
+                    data-task="{{ {
+                      'title': task.title,
+                      'description': task.description or '',
+                      'course_id': task.course_id,
+                      'due_date': task.due_date.isoformat(),
+                      'priority': task.priority,
+                      'status': task.status
+                    }|tojson|forceescape }}"
+                    title="Edit task">
+              <i class="bi bi-pencil"></i>
+            </button>
+            <button class="btn btn-sm btn-ghost-danger" type="button"
+                    data-bs-toggle="modal" data-bs-target="#deleteModal"
+                    data-delete-action="{{ url_for('tasks.delete', task_id=task.id) }}"
+                    data-delete-name="{{ task.title }}"
+                    data-delete-detail="This task will be permanently removed from your planner."
+                    title="Delete task">
+              <i class="bi bi-trash3"></i>
+            </button>
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+
+{% if pagination.pages > 1 %}
+<nav class="mt-4" aria-label="Task pages">
+  <ul class="pagination app-pagination justify-content-center">
+    <li class="page-item {{ 'disabled' if not pagination.has_prev }}">
+      <a class="page-link" href="{{ page_url(pagination.prev_num) if pagination.has_prev else '#' }}" aria-label="Previous">
+        <i class="bi bi-chevron-left"></i>
+      </a>
+    </li>
+    {% for p in pagination.iter_pages(left_edge=1, right_edge=1, left_current=2, right_current=2) %}
+      {% if p %}
+      <li class="page-item {{ 'active' if p == pagination.page }}">
+        <a class="page-link" href="{{ page_url(p) }}">{{ p }}</a>
+      </li>
+      {% else %}
+      <li class="page-item disabled"><span class="page-link">…</span></li>
+      {% endif %}
+    {% endfor %}
+    <li class="page-item {{ 'disabled' if not pagination.has_next }}">
+      <a class="page-link" href="{{ page_url(pagination.next_num) if pagination.has_next else '#' }}" aria-label="Next">
+        <i class="bi bi-chevron-right"></i>
+      </a>
+    </li>
+  </ul>
+  <p class="text-center text-muted small">Showing {{ pagination.items|length }} of {{ pagination.total }} tasks</p>
+</nav>
+{% endif %}
+
+{% else %}
+  {% if q or status != 'All' or priority != 'All' or course_id %}
+  <div class="card-panel">
+    <div class="mini-empty">
+      <i class="bi bi-search"></i>
+      <p>No tasks match these filters.</p>
+      <a class="btn btn-sm btn-outline-primary" href="{{ url_for('tasks.index') }}">Clear filters</a>
+    </div>
+  </div>
+  {% else %}
+  {{ empty_state('bi-check2-square', 'No tasks yet', 'Create your first assignment, quiz, or study session to start tracking progress.', url_for('tasks.index', new=1), 'Create your first task') }}
+  {% endif %}
+{% endif %}
+
+<!-- Create task -->
+<div class="modal fade" id="taskCreateModal" tabindex="-1" aria-labelledby="taskCreateTitle" aria-hidden="true">
+  <div class="modal-dialog modal-dialog-centered modal-lg">
+    <div class="modal-content">
+      <form method="post" action="{{ url_for('tasks.create') }}">
+        {{ csrf_field() }}
+        <input type="hidden" name="next" value="{{ request.full_path }}">
+        <div class="modal-header">
+          <div>
+            <span class="modal-kicker">New task</span>
+            <h2 class="modal-title" id="taskCreateTitle">Add a study task</h2>
+          </div>
+          <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+        </div>
+        <div class="modal-body">
+          {% if errors and open_modal == 'taskCreateModal' and errors.get('form') %}
+          <div class="alert alert-danger">{{ errors.get('form') }}</div>
+          {% endif %}
+          <div class="row g-3">
+            <div class="col-12">
+              <label class="form-label" for="create_title">Task title <span class="req">*</span></label>
+              <input class="form-control {{ 'is-invalid' if errors.get('title') and open_modal == 'taskCreateModal' }}"
+                     id="create_title" name="title" maxlength="200" required
+                     value="{{ form.get('title', '') }}" placeholder="Finish the database assignment">
+              {{ field_error(errors, 'title') if open_modal == 'taskCreateModal' }}
+            </div>
+            <div class="col-md-6">
+              <label class="form-label" for="create_course">Course <span class="req">*</span></label>
+              <select class="form-select {{ 'is-invalid' if errors.get('course_id') and open_modal == 'taskCreateModal' }}"
+                      id="create_course" name="course_id" required>
+                <option value="">Choose a course</option>
+                {% for course in courses %}
+                <option value="{{ course.id }}" {{ 'selected' if form.get('course_id')|string == course.id|string }}>
+                  {{ course.course_code }} — {{ course.course_name }}
+                </option>
+                {% endfor %}
+              </select>
+              {{ field_error(errors, 'course_id') if open_modal == 'taskCreateModal' }}
+            </div>
+            <div class="col-md-6">
+              <label class="form-label" for="create_due_date">Due date <span class="req">*</span></label>
+              <input class="form-control {{ 'is-invalid' if errors.get('due_date') and open_modal == 'taskCreateModal' }}"
+                     type="date" id="create_due_date" name="due_date" required
+                     value="{{ form.get('due_date', today.isoformat()) }}">
+              {{ field_error(errors, 'due_date') if open_modal == 'taskCreateModal' }}
+            </div>
+            <div class="col-md-6">
+              <label class="form-label" for="create_priority">Priority</label>
+              <select class="form-select" id="create_priority" name="priority">
+                {% for option in ['Low', 'Medium', 'High'] %}
+                <option value="{{ option }}" {{ 'selected' if form.get('priority', 'Medium') == option }}>{{ option }}</option>
+                {% endfor %}
+              </select>
+              {{ field_error(errors, 'priority') if open_modal == 'taskCreateModal' }}
+            </div>
+            <div class="col-md-6">
+              <label class="form-label" for="create_status">Status</label>
+              <select class="form-select" id="create_status" name="status">
+                {% for option in ['Pending', 'In Progress', 'Completed'] %}
+                <option value="{{ option }}" {{ 'selected' if form.get('status', 'Pending') == option }}>{{ option }}</option>
+                {% endfor %}
+              </select>
+              {{ field_error(errors, 'status') if open_modal == 'taskCreateModal' }}
+            </div>
+            <div class="col-12">
+              <label class="form-label" for="create_description">Description <span class="text-muted">(optional)</span></label>
+              <textarea class="form-control" id="create_description" name="description" rows="3" maxlength="4000"
+                        placeholder="Add details, links, or what needs to be done.">{{ form.get('description', '') }}</textarea>
+            </div>
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-ghost" data-bs-dismiss="modal">Cancel</button>
+          <button type="submit" class="btn btn-primary"><i class="bi bi-plus-lg"></i> Create task</button>
+        </div>
+      </form>
+    </div>
+  </div>
+</div>
+
+<!-- Edit task -->
+<div class="modal fade" id="taskEditModal" tabindex="-1" aria-labelledby="taskEditTitle" aria-hidden="true">
+  <div class="modal-dialog modal-dialog-centered modal-lg">
+    <div class="modal-content">
+      <form method="post" id="taskEditForm"
+            action="{{ url_for('tasks.edit', task_id=edit_task.id) if edit_task else '#' }}">
+        {{ csrf_field() }}
+        <input type="hidden" name="next" value="{{ request.full_path }}">
+        <div class="modal-header">
+          <div>
+            <span class="modal-kicker">Update task</span>
+            <h2 class="modal-title" id="taskEditTitle">Edit study task</h2>
+          </div>
+          <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+        </div>
+        <div class="modal-body">
+          {% if errors and open_modal == 'taskEditModal' and errors.get('form') %}
+          <div class="alert alert-danger">{{ errors.get('form') }}</div>
+          {% endif %}
+          <div class="row g-3">
+            <div class="col-12">
+              <label class="form-label" for="edit_title">Task title <span class="req">*</span></label>
+              <input class="form-control {{ 'is-invalid' if errors.get('title') and open_modal == 'taskEditModal' }}"
+                     id="edit_title" name="title" maxlength="200" required
+                     value="{{ form.get('title', '') }}">
+              {{ field_error(errors, 'title') if open_modal == 'taskEditModal' }}
+            </div>
+            <div class="col-md-6">
+              <label class="form-label" for="edit_course">Course <span class="req">*</span></label>
+              <select class="form-select {{ 'is-invalid' if errors.get('course_id') and open_modal == 'taskEditModal' }}"
+                      id="edit_course" name="course_id" required>
+                <option value="">Choose a course</option>
+                {% for course in courses %}
+                <option value="{{ course.id }}" {{ 'selected' if form.get('course_id')|string == course.id|string }}>
+                  {{ course.course_code }} — {{ course.course_name }}
+                </option>
+                {% endfor %}
+              </select>
+              {{ field_error(errors, 'course_id') if open_modal == 'taskEditModal' }}
+            </div>
+            <div class="col-md-6">
+              <label class="form-label" for="edit_due_date">Due date <span class="req">*</span></label>
+              <input class="form-control {{ 'is-invalid' if errors.get('due_date') and open_modal == 'taskEditModal' }}"
+                     type="date" id="edit_due_date" name="due_date" required
+                     value="{{ form.get('due_date', '') }}">
+              {{ field_error(errors, 'due_date') if open_modal == 'taskEditModal' }}
+            </div>
+            <div class="col-md-6">
+              <label class="form-label" for="edit_priority">Priority</label>
+              <select class="form-select" id="edit_priority" name="priority">
+                {% for option in ['Low', 'Medium', 'High'] %}
+                <option value="{{ option }}" {{ 'selected' if form.get('priority', 'Medium') == option }}>{{ option }}</option>
+                {% endfor %}
+              </select>
+              {{ field_error(errors, 'priority') if open_modal == 'taskEditModal' }}
+            </div>
+            <div class="col-md-6">
+              <label class="form-label" for="edit_status">Status</label>
+              <select class="form-select" id="edit_status" name="status">
+                {% for option in ['Pending', 'In Progress', 'Completed'] %}
+                <option value="{{ option }}" {{ 'selected' if form.get('status', 'Pending') == option }}>{{ option }}</option>
+                {% endfor %}
+              </select>
+              {{ field_error(errors, 'status') if open_modal == 'taskEditModal' }}
+            </div>
+            <div class="col-12">
+              <label class="form-label" for="edit_description">Description</label>
+              <textarea class="form-control" id="edit_description" name="description" rows="3" maxlength="4000">{{ form.get('description', '') }}</textarea>
+            </div>
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-ghost" data-bs-dismiss="modal">Cancel</button>
+          <button type="submit" class="btn btn-primary"><i class="bi bi-check2"></i> Save changes</button>
+        </div>
+      </form>
+    </div>
+  </div>
+</div>
+
+{% include "_delete_modal.html" %}
+{% endblock %}

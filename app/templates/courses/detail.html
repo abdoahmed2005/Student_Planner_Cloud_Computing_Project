@@ -1,0 +1,170 @@
+{% extends "base.html" %}
+{% from "macros.html" import csrf_field, priority_badge, status_badge, due_label, empty_state %}
+
+{% block title %}{{ course.course_code }}{% endblock %}
+{% block eyebrow %}Course detail{% endblock %}
+{% block page_title %}{{ course.course_code }}{% endblock %}
+
+{% block content %}
+<a class="back-link" href="{{ url_for('courses.index') }}"><i class="bi bi-arrow-left"></i> All courses</a>
+
+<section class="course-hero">
+  <div class="course-hero-main">
+    <div class="course-card-top">
+      <span class="course-code">{{ course.course_code }}</span>
+      <span class="chip">{{ course.semester or 'No semester' }}</span>
+    </div>
+    <h2>{{ course.course_name }}</h2>
+    <p class="course-hero-desc">{{ course.description or 'No description added for this course yet.' }}</p>
+    <div class="course-hero-meta">
+      <span><i class="bi bi-person"></i> {{ course.instructor or 'Instructor not set' }}</span>
+      <span><i class="bi bi-calendar3"></i> Added {{ course.created_at|datefmt('%b %d, %Y') }}</span>
+    </div>
+  </div>
+  <div class="course-hero-actions">
+    <a class="btn btn-outline-primary" href="{{ url_for('tasks.index', new=1, course=course.id) }}">
+      <i class="bi bi-plus-lg"></i> Add task
+    </a>
+    <a class="btn btn-outline-primary" href="{{ url_for('materials.index', upload=1, course=course.id) }}">
+      <i class="bi bi-cloud-arrow-up"></i> Upload material
+    </a>
+    <a class="btn btn-ghost" href="{{ url_for('courses.index', edit=course.id) }}">
+      <i class="bi bi-pencil"></i> Edit
+    </a>
+    <button class="btn btn-ghost-danger" type="button"
+            data-bs-toggle="modal" data-bs-target="#deleteModal"
+            data-delete-action="{{ url_for('courses.delete', course_id=course.id) }}"
+            data-delete-name="{{ course.course_name }}"
+            data-delete-detail="This also deletes {{ tasks|length }} task(s) and {{ materials|length }} study material(s).">
+      <i class="bi bi-trash3"></i> Delete
+    </button>
+  </div>
+</section>
+
+<div class="row g-3 mb-4">
+  <div class="col-6 col-lg-3">
+    <div class="mini-stat"><span>Tasks</span><strong>{{ stats.total }}</strong></div>
+  </div>
+  <div class="col-6 col-lg-3">
+    <div class="mini-stat"><span>Completed</span><strong>{{ stats.completed }}</strong></div>
+  </div>
+  <div class="col-6 col-lg-3">
+    <div class="mini-stat"><span>Progress</span><strong>{{ stats.pct }}%</strong></div>
+  </div>
+  <div class="col-6 col-lg-3">
+    <div class="mini-stat"><span>Materials</span><strong>{{ materials|length }}</strong></div>
+  </div>
+</div>
+
+<div class="progress course-detail-progress mb-4">
+  <div class="progress-bar" style="width: {{ stats.pct }}%" role="progressbar"
+       aria-valuenow="{{ stats.pct }}" aria-valuemin="0" aria-valuemax="100"></div>
+</div>
+
+<div class="card-panel mb-4">
+  <div class="panel-head">
+    <div>
+      <span class="panel-kicker">Workload</span>
+      <h3>Course tasks</h3>
+    </div>
+    <a class="panel-link" href="{{ url_for('tasks.index', course=course.id) }}">Filter in tasks <i class="bi bi-arrow-right"></i></a>
+  </div>
+
+  {% if tasks %}
+  <div class="table-responsive">
+    <table class="table app-table align-middle">
+      <thead>
+        <tr>
+          <th>Task</th>
+          <th>Due</th>
+          <th>Priority</th>
+          <th>Status</th>
+          <th class="text-end">Actions</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for task in tasks %}
+        <tr class="{{ 'row-overdue' if task.is_overdue }}">
+          <td>
+            <a class="table-title" href="{{ url_for('tasks.index', focus=task.id) }}">{{ task.title }}</a>
+            {% if task.is_overdue %}<span class="overdue-text">Overdue</span>{% endif %}
+          </td>
+          <td>{{ due_label(task) }}</td>
+          <td>{{ priority_badge(task.priority) }}</td>
+          <td>{{ status_badge(task.status) }}</td>
+          <td class="text-end">
+            <a class="btn btn-sm btn-ghost" href="{{ url_for('tasks.index', focus=task.id) }}"><i class="bi bi-pencil"></i></a>
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% else %}
+  <div class="mini-empty">
+    <i class="bi bi-check2-square"></i>
+    <p>No tasks for this course yet.</p>
+    <a class="btn btn-sm btn-primary" href="{{ url_for('tasks.index', new=1, course=course.id) }}">Create the first task</a>
+  </div>
+  {% endif %}
+</div>
+
+<div class="card-panel">
+  <div class="panel-head">
+    <div>
+      <span class="panel-kicker">Resources</span>
+      <h3>Study materials</h3>
+    </div>
+    <a class="panel-link" href="{{ url_for('materials.index', course=course.id) }}">Open library <i class="bi bi-arrow-right"></i></a>
+  </div>
+
+  {% if materials %}
+  <div class="table-responsive">
+    <table class="table app-table align-middle">
+      <thead>
+        <tr>
+          <th>Material</th>
+          <th>Type</th>
+          <th>Size</th>
+          <th>Uploaded</th>
+          <th class="text-end">Actions</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for material in materials %}
+        <tr>
+          <td>
+            <span class="table-title">{{ material.title }}</span>
+            <small class="table-sub">{{ material.original_filename }}</small>
+          </td>
+          <td><span class="chip">{{ material.file_type.split('/')[-1]|upper }}</span></td>
+          <td>{{ material.file_size|filesize }}</td>
+          <td>{{ material.uploaded_at|datefmt('%b %d, %Y') }}</td>
+          <td class="text-end">
+            <a class="btn btn-sm btn-ghost" href="{{ url_for('materials.download', material_id=material.id) }}" title="Download">
+              <i class="bi bi-download"></i>
+            </a>
+            <button class="btn btn-sm btn-ghost-danger" type="button"
+                    data-bs-toggle="modal" data-bs-target="#deleteModal"
+                    data-delete-action="{{ url_for('materials.delete', material_id=material.id) }}"
+                    data-delete-name="{{ material.title }}"
+                    data-delete-detail="The file will be removed from the library and from private cloud storage.">
+              <i class="bi bi-trash3"></i>
+            </button>
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% else %}
+  <div class="mini-empty">
+    <i class="bi bi-folder2-open"></i>
+    <p>No lecture notes or documents uploaded for this course.</p>
+    <a class="btn btn-sm btn-primary" href="{{ url_for('materials.index', upload=1, course=course.id) }}">Upload a file</a>
+  </div>
+  {% endif %}
+</div>
+
+{% include "_delete_modal.html" %}
+{% endblock %}

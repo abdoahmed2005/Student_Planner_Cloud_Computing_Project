@@ -1,0 +1,20 @@
+{% with messages = get_flashed_messages(with_categories=true) %}
+  {% if messages %}
+  <div class="toast-container position-fixed top-0 end-0 p-3" aria-live="polite" aria-atomic="true">
+    {% for category, message in messages %}
+    {% set toast_title = {'success': 'Success', 'danger': 'Error', 'warning': 'Notice', 'info': 'Info'}.get(category, 'Notice') %}
+    {% set toast_icon = {'success': 'bi-check-circle-fill', 'danger': 'bi-x-circle-fill', 'warning': 'bi-exclamation-triangle-fill', 'info': 'bi-info-circle-fill'}.get(category, 'bi-info-circle-fill') %}
+    <div class="toast app-toast toast-{{ category }}" role="status"
+         data-bs-autohide="true"
+         data-bs-delay="{{ 6500 if category in ['danger', 'warning'] else 4200 }}">
+      <div class="toast-header">
+        <i class="bi {{ toast_icon }} me-2"></i>
+        <strong class="me-auto">{{ toast_title }}</strong>
+        <button type="button" class="btn-close" data-bs-dismiss="toast" aria-label="Close"></button>
+      </div>
+      <div class="toast-body">{{ message }}</div>
+    </div>
+    {% endfor %}
+  </div>
+  {% endif %}
+{% endwith %}

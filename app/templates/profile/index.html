@@ -1,0 +1,140 @@
+{% extends "base.html" %}
+{% from "macros.html" import csrf_field, field_error %}
+
+{% block title %}Profile{% endblock %}
+{% block eyebrow %}Account{% endblock %}
+{% block page_title %}Profile & settings{% endblock %}
+
+{% block content %}
+<div class="row g-4">
+  <div class="col-xl-4">
+    <div class="card-panel profile-card h-100">
+      <span class="avatar avatar-xl">{{ current_user.full_name.split()[0][0] }}{{ current_user.full_name.split()[-1][0] }}</span>
+      <h2>{{ current_user.full_name }}</h2>
+      <p class="profile-email">{{ current_user.email }}</p>
+      <span class="chip"><i class="bi bi-calendar3"></i> Member since {{ current_user.created_at|datefmt('%b %Y') }}</span>
+
+      <div class="profile-stats">
+        <div><strong>{{ course_count }}</strong><span>Courses</span></div>
+        <div><strong>{{ task_count }}</strong><span>Tasks</span></div>
+        <div><strong>{{ material_count }}</strong><span>Materials</span></div>
+      </div>
+
+      <form method="post" action="{{ url_for('auth.logout') }}" class="mt-4">
+        {{ csrf_field() }}
+        <button class="btn btn-outline-danger w-100" type="submit">
+          <i class="bi bi-box-arrow-left"></i> Log out securely
+        </button>
+      </form>
+    </div>
+  </div>
+
+  <div class="col-xl-8">
+    <div class="card-panel mb-4">
+      <div class="panel-head">
+        <div>
+          <span class="panel-kicker">Personal information</span>
+          <h3>Account details</h3>
+        </div>
+      </div>
+      <form method="post" action="{{ url_for('profile.update_name') }}">
+        {{ csrf_field() }}
+        <div class="row g-3">
+          <div class="col-md-6">
+            <label class="form-label" for="full_name">Full name</label>
+            <input class="form-control {{ 'is-invalid' if name_errors.get('full_name') }}"
+                   id="full_name" name="full_name" maxlength="120" required
+                   value="{{ name_form.get('full_name', current_user.full_name) }}">
+            {{ field_error(name_errors, 'full_name') }}
+          </div>
+          <div class="col-md-6">
+            <label class="form-label" for="email_readonly">Email address</label>
+            <input class="form-control" id="email_readonly" value="{{ current_user.email }}" disabled>
+            <p class="form-hint mt-1 mb-0">Email changes are not available in this version.</p>
+          </div>
+          <div class="col-12">
+            <button class="btn btn-primary" type="submit"><i class="bi bi-check2"></i> Save profile</button>
+          </div>
+        </div>
+      </form>
+    </div>
+
+    <div class="card-panel mb-4">
+      <div class="panel-head">
+        <div>
+          <span class="panel-kicker">Appearance</span>
+          <h3>Colour theme</h3>
+        </div>
+      </div>
+      <p class="form-hint mb-3">
+        Pick the look you prefer. The moon/sun button in the top bar does the same thing.
+      </p>
+      <div class="theme-options" role="group" aria-label="Colour theme">
+        <button class="theme-option" type="button" data-theme-set="light" aria-pressed="false">
+          <i class="bi bi-sun-fill" aria-hidden="true"></i>
+          <span>Light</span>
+        </button>
+        <button class="theme-option" type="button" data-theme-set="dark" aria-pressed="false">
+          <i class="bi bi-moon-stars-fill" aria-hidden="true"></i>
+          <span>Dark</span>
+        </button>
+      </div>
+    </div>
+
+    <div class="card-panel">
+      <div class="panel-head">
+        <div>
+          <span class="panel-kicker">Security</span>
+          <h3>{{ 'Set a password' if not current_user.password_hash else 'Change password' }}</h3>
+        </div>
+      </div>
+      {% if current_user.auth_provider %}
+      <p class="form-hint mb-3">
+        <i class="bi bi-link-45deg"></i>
+        Signed in with {{ current_user.auth_provider|title }}. {% if not current_user.password_hash %}You can also set a local password for email login.{% endif %}
+      </p>
+      {% endif %}
+      <form method="post" action="{{ url_for('profile.change_password') }}">
+        {{ csrf_field() }}
+        <div class="row g-3">
+          {% if current_user.password_hash %}
+          <div class="col-12">
+            <label class="form-label" for="current_password">Current password</label>
+            <input class="form-control {{ 'is-invalid' if password_errors.get('current_password') }}"
+                   type="password" id="current_password" name="current_password"
+                   autocomplete="current-password" required>
+            {{ field_error(password_errors, 'current_password') }}
+          </div>
+          {% endif %}
+          <div class="col-md-6">
+            <label class="form-label" for="new_password">{{ 'Password' if not current_user.password_hash else 'New password' }}</label>
+            <input class="form-control {{ 'is-invalid' if password_errors.get('new_password') }}"
+                   type="password" id="new_password" name="new_password"
+                   autocomplete="new-password" required>
+            {{ field_error(password_errors, 'new_password') }}
+          </div>
+          <div class="col-md-6">
+            <label class="form-label" for="confirm_password">Confirm {{ 'password' if not current_user.password_hash else 'new password' }}</label>
+            <input class="form-control {{ 'is-invalid' if password_errors.get('confirm_password') }}"
+                   type="password" id="confirm_password" name="confirm_password"
+                   autocomplete="new-password" required>
+            {{ field_error(password_errors, 'confirm_password') }}
+          </div>
+          <div class="col-12">
+            <p class="form-hint">Use at least 8 characters with at least one letter and one number.</p>
+            <button class="btn btn-primary" type="submit"><i class="bi bi-shield-lock"></i> {{ 'Set password' if not current_user.password_hash else 'Update password' }}</button>
+          </div>
+        </div>
+      </form>
+      {% if current_user.password_hash %}
+      <p class="form-hint mt-3 mb-0">
+        <i class="bi bi-clock-history"></i>
+        Last changed {{ password_changed_at|datefmt('%b %d, %Y') }}.
+        The next change is required by {{ password_expires_at|datefmt('%b %d, %Y') }}
+        ({{ password_max_age_days }}-day policy).
+      </p>
+      {% endif %}
+    </div>
+  </div>
+</div>
+{% endblock %}

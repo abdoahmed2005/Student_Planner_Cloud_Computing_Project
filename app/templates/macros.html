@@ -1,0 +1,52 @@
+{% macro csrf_field() -%}
+<input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+{%- endmacro %}
+
+{% macro priority_badge(priority) -%}
+<span class="badge rounded-pill priority-{{ priority|lower }}">{{ priority }}</span>
+{%- endmacro %}
+
+{% macro status_badge(status) -%}
+{% set slug = status|lower|replace(' ', '-') %}
+<span class="badge rounded-pill status-{{ slug }}">{{ status }}</span>
+{%- endmacro %}
+
+{% macro due_label(task) -%}
+{% if task.is_overdue %}
+<span class="due-pill overdue"><i class="bi bi-exclamation-triangle-fill"></i> {{ task.due_date|datefmt('%b %d') }}</span>
+{% elif task.due_date == today %}
+<span class="due-pill today"><i class="bi bi-sun-fill"></i> Today</span>
+{% else %}
+<span class="due-pill"><i class="bi bi-calendar-event"></i> {{ task.due_date|datefmt('%b %d') }}</span>
+{% endif %}
+{%- endmacro %}
+
+{% macro stat_card(icon, label, value, tone, hint='') -%}
+<div class="col-6 col-xl-2">
+  <div class="stat-card tone-{{ tone }}">
+    <span class="stat-icon"><i class="bi {{ icon }}"></i></span>
+    <div class="stat-body">
+      <span class="stat-label">{{ label }}</span>
+      <strong class="stat-value">{{ value }}</strong>
+      {% if hint %}<small class="stat-hint">{{ hint }}</small>{% endif %}
+    </div>
+  </div>
+</div>
+{%- endmacro %}
+
+{% macro empty_state(icon, title, text, href=None, cta=None) -%}
+<div class="empty-state">
+  <span class="empty-icon"><i class="bi {{ icon }}"></i></span>
+  <h3>{{ title }}</h3>
+  <p>{{ text }}</p>
+  {% if href and cta %}
+  <a class="btn btn-primary" href="{{ href }}"><i class="bi bi-plus-lg"></i> {{ cta }}</a>
+  {% endif %}
+</div>
+{%- endmacro %}
+
+{% macro field_error(errors, name) -%}
+{% if errors.get(name) %}
+<div class="invalid-feedback d-block">{{ errors.get(name) }}</div>
+{% endif %}
+{%- endmacro %}

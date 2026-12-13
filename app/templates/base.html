@@ -1,0 +1,111 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  {% include "_theme_init.html" %}
+  <meta name="csrf-token" content="{{ csrf_token() }}">
+  <title>{% block title %}Dashboard{% endblock %} · StudyHub</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet">
+  <link href="{{ url_for('static', filename='css/app.css') }}" rel="stylesheet">
+  {% block head %}{% endblock %}
+</head>
+<body data-open-modal="{{ open_modal or '' }}">
+
+<div class="app-shell">
+  <aside class="sidebar" id="sidebar">
+    <a class="brand" href="{{ url_for('dashboard.index') }}">
+      <span class="brand-mark"><i class="bi bi-mortarboard-fill"></i></span>
+      <span class="brand-text">
+        <strong>StudyHub</strong>
+        <small>Study Planner</small>
+      </span>
+    </a>
+
+    <nav class="sidebar-nav">
+      <span class="nav-label">Workspace</span>
+      <a class="side-link {{ 'active' if request.endpoint == 'dashboard.index' }}" href="{{ url_for('dashboard.index') }}">
+        <i class="bi bi-grid-1x2-fill"></i><span>Dashboard</span>
+      </a>
+      <a class="side-link {{ 'active' if request.endpoint and request.endpoint.startswith('courses.') }}" href="{{ url_for('courses.index') }}">
+        <i class="bi bi-journal-bookmark-fill"></i><span>Courses</span>
+      </a>
+      <a class="side-link {{ 'active' if request.endpoint and request.endpoint.startswith('tasks.') }}" href="{{ url_for('tasks.index') }}">
+        <i class="bi bi-check2-square"></i><span>Tasks</span>
+      </a>
+      <a class="side-link {{ 'active' if request.endpoint and request.endpoint.startswith('materials.') }}" href="{{ url_for('materials.index') }}">
+        <i class="bi bi-folder2-open"></i><span>Study Materials</span>
+      </a>
+      <a class="side-link {{ 'active' if request.endpoint and request.endpoint.startswith('calendar.') }}" href="{{ url_for('calendar.index') }}">
+        <i class="bi bi-calendar3"></i><span>Calendar</span>
+      </a>
+
+      <span class="nav-label mt-3">Account</span>
+      <a class="side-link {{ 'active' if request.endpoint and request.endpoint.startswith('profile.') }}" href="{{ url_for('profile.index') }}">
+        <i class="bi bi-person-gear"></i><span>Profile & Settings</span>
+      </a>
+    </nav>
+
+    <div class="sidebar-footer">
+      <div class="sidebar-user">
+        <span class="avatar avatar-sm">
+          {{ current_user.full_name.split()[0][0] }}{{ current_user.full_name.split()[-1][0] }}
+        </span>
+        <div class="sidebar-user-text">
+          <strong>{{ current_user.full_name }}</strong>
+          <small>{{ current_user.email }}</small>
+        </div>
+      </div>
+      <form method="post" action="{{ url_for('auth.logout') }}">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <button class="btn btn-logout w-100" type="submit">
+          <i class="bi bi-box-arrow-left"></i> Log out
+        </button>
+      </form>
+    </div>
+  </aside>
+
+  <div class="sidebar-backdrop" id="sidebarBackdrop"></div>
+
+  <div class="main-area">
+    <header class="topbar">
+      <button class="btn icon-btn d-lg-none" id="sidebarToggle" type="button" aria-label="Open navigation">
+        <i class="bi bi-list"></i>
+      </button>
+      <div class="page-heading">
+        <span class="eyebrow">{% block eyebrow %}Workspace{% endblock %}</span>
+        <h1>{% block page_title %}Dashboard{% endblock %}</h1>
+      </div>
+      <div class="topbar-actions">
+        <a class="btn btn-quick d-none d-md-inline-flex" href="{{ url_for('tasks.index', new=1) }}">
+          <i class="bi bi-plus-lg"></i> New task
+        </a>
+        {% include "_theme_toggle.html" %}
+        <a class="avatar" href="{{ url_for('profile.index') }}" title="Open profile">
+          {{ current_user.full_name.split()[0][0] }}{{ current_user.full_name.split()[-1][0] }}
+        </a>
+      </div>
+    </header>
+
+    <main class="content">
+      {% block content %}{% endblock %}
+    </main>
+
+    <footer class="app-footer">
+      <span>StudyHub · Student Study Planner</span>
+      <span>&copy; {{ current_year }}</span>
+    </footer>
+  </div>
+</div>
+
+{% include "_toasts.html" %}
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+<script src="{{ url_for('static', filename='js/app.js') }}"></script>
+{% block scripts %}{% endblock %}
+</body>
+</html>

@@ -1,0 +1,187 @@
+{% extends "base.html" %}
+{% from "macros.html" import csrf_field, field_error, empty_state %}
+
+{% block title %}Study Materials{% endblock %}
+{% block eyebrow %}Resource library{% endblock %}
+{% block page_title %}Study materials{% endblock %}
+
+{% macro page_url(p) -%}
+{{ url_for('materials.index') }}?page={{ p }}{% if pagination_query %}&{{ pagination_query }}{% endif %}
+{%- endmacro %}
+
+{% block content %}
+<div class="page-toolbar">
+  <div>
+    <p class="page-lead">Lecture notes, slides, and documents stored securely in private cloud storage.</p>
+  </div>
+  <button class="btn btn-primary" type="button" data-bs-toggle="modal" data-bs-target="#materialUploadModal">
+    <i class="bi bi-cloud-arrow-up"></i> Upload material
+  </button>
+</div>
+
+<form class="filter-bar" method="get" action="{{ url_for('materials.index') }}">
+  <div class="filter-search">
+    <i class="bi bi-search"></i>
+    <input class="form-control" type="search" name="q" value="{{ q }}" maxlength="100"
+           placeholder="Search by title, description, or filename" aria-label="Search materials">
+  </div>
+  <select class="form-select" name="course" aria-label="Filter by course">
+    <option value="">All courses</option>
+    {% for course in courses %}
+    <option value="{{ course.id }}" {{ 'selected' if course_id == course.id }}>{{ course.course_code }} — {{ course.course_name }}</option>
+    {% endfor %}
+  </select>
+  <button class="btn btn-outline-primary" type="submit"><i class="bi bi-funnel"></i> Apply</button>
+  {% if q or course_id %}
+  <a class="btn btn-ghost" href="{{ url_for('materials.index') }}">Reset</a>
+  {% endif %}
+</form>
+
+{% if materials %}
+<div class="card-panel p-0 overflow-hidden">
+  <div class="table-responsive">
+    <table class="table app-table align-middle mb-0">
+      <thead>
+        <tr>
+          <th>Material</th>
+          <th>Course</th>
+          <th>Type</th>
+          <th>Size</th>
+          <th>Uploaded</th>
+          <th class="text-end">Actions</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for material in materials %}
+        <tr>
+          <td>
+            <span class="table-title">{{ material.title }}</span>
+            <small class="table-sub">{{ material.original_filename }}</small>
+          </td>
+          <td>
+            <a class="course-chip" href="{{ url_for('courses.detail', course_id=material.course.id) }}">{{ material.course.course_code }}</a>
+          </td>
+          <td><span class="chip">{{ material.file_type.split('/')[-1]|upper }}</span></td>
+          <td>{{ material.file_size|filesize }}</td>
+          <td><span class="table-sub">{{ material.uploaded_at|datefmt('%b %d, %Y') }}</span></td>
+          <td class="text-end text-nowrap">
+            <a class="btn btn-sm btn-ghost" href="{{ url_for('materials.download', material_id=material.id) }}" title="Download">
+              <i class="bi bi-download"></i>
+            </a>
+            <button class="btn btn-sm btn-ghost-danger" type="button"
+                    data-bs-toggle="modal" data-bs-target="#deleteModal"
+                    data-delete-action="{{ url_for('materials.delete', material_id=material.id) }}"
+                    data-delete-name="{{ material.title }}"
+                    data-delete-detail="The file will be removed from the library and from private cloud storage."
+                    title="Delete">
+              <i class="bi bi-trash3"></i>
+            </button>
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+
+{% if pagination.pages > 1 %}
+<nav class="mt-4" aria-label="Material pages">
+  <ul class="pagination app-pagination justify-content-center">
+    <li class="page-item {{ 'disabled' if not pagination.has_prev }}">
+      <a class="page-link" href="{{ page_url(pagination.prev_num) if pagination.has_prev else '#' }}"><i class="bi bi-chevron-left"></i></a>
+    </li>
+    {% for p in pagination.iter_pages(left_edge=1, right_edge=1, left_current=2, right_current=2) %}
+      {% if p %}
+      <li class="page-item {{ 'active' if p == pagination.page }}"><a class="page-link" href="{{ page_url(p) }}">{{ p }}</a></li>
+      {% else %}
+      <li class="page-item disabled"><span class="page-link">…</span></li>
+      {% endif %}
+    {% endfor %}
+    <li class="page-item {{ 'disabled' if not pagination.has_next }}">
+      <a class="page-link" href="{{ page_url(pagination.next_num) if pagination.has_next else '#' }}"><i class="bi bi-chevron-right"></i></a>
+    </li>
+  </ul>
+</nav>
+{% endif %}
+
+{% else %}
+  {% if q or course_id %}
+  <div class="card-panel">
+    <div class="mini-empty">
+      <i class="bi bi-search"></i>
+      <p>No materials match these filters.</p>
+      <a class="btn btn-sm btn-outline-primary" href="{{ url_for('materials.index') }}">Clear filters</a>
+    </div>
+  </div>
+  {% else %}
+  {{ empty_state('bi-cloud-arrow-up', 'Your library is empty', 'Upload lecture notes, slides, or documents and attach them to a course.', url_for('materials.index', upload=1), 'Upload your first file') }}
+  {% endif %}
+{% endif %}
+
+<div class="modal fade" id="materialUploadModal" tabindex="-1" aria-labelledby="materialUploadTitle" aria-hidden="true">
+  <div class="modal-dialog modal-dialog-centered modal-lg">
+    <div class="modal-content">
+      <form method="post" action="{{ url_for('materials.upload') }}" enctype="multipart/form-data">
+        {{ csrf_field() }}
+        <input type="hidden" name="next" value="{{ request.full_path }}">
+        <div class="modal-header">
+          <div>
+            <span class="modal-kicker">Private cloud storage</span>
+            <h2 class="modal-title" id="materialUploadTitle">Upload study material</h2>
+          </div>
+          <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+        </div>
+        <div class="modal-body">
+          {% if errors and errors.get('form') %}
+          <div class="alert alert-danger">{{ errors.get('form') }}</div>
+          {% endif %}
+          <div class="row g-3">
+            <div class="col-md-8">
+              <label class="form-label" for="material_title">Title <span class="req">*</span></label>
+              <input class="form-control {{ 'is-invalid' if errors.get('title') }}"
+                     id="material_title" name="title" maxlength="200" required
+                     value="{{ form.get('title', '') }}" placeholder="Week 3 — Normalization notes">
+              {{ field_error(errors, 'title') }}
+            </div>
+            <div class="col-md-4">
+              <label class="form-label" for="material_course">Course <span class="req">*</span></label>
+              <select class="form-select {{ 'is-invalid' if errors.get('course_id') }}"
+                      id="material_course" name="course_id" required>
+                <option value="">Choose a course</option>
+                {% for course in courses %}
+                <option value="{{ course.id }}" {{ 'selected' if form.get('course_id')|string == course.id|string }}>
+                  {{ course.course_code }}
+                </option>
+                {% endfor %}
+              </select>
+              {{ field_error(errors, 'course_id') }}
+            </div>
+            <div class="col-12">
+              <label class="form-label" for="material_description">Description <span class="text-muted">(optional)</span></label>
+              <textarea class="form-control" id="material_description" name="description" rows="2" maxlength="2000"
+                        placeholder="A short note about this resource.">{{ form.get('description', '') }}</textarea>
+            </div>
+            <div class="col-12">
+              <label class="form-label" for="material_file">File <span class="req">*</span></label>
+              <input class="form-control {{ 'is-invalid' if errors.get('file') }}"
+                     type="file" id="material_file" name="file" required
+                     accept=".pdf,.doc,.docx,.ppt,.pptx,.txt,.md,.xls,.xlsx,.png,.jpg,.jpeg">
+              {{ field_error(errors, 'file') }}
+              <p class="form-hint mt-2 mb-0">
+                PDF, Word, PowerPoint, Excel, text, or image files up to {{ max_upload_mb }} MB.
+                Files are stored in a private S3 bucket.
+              </p>
+            </div>
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-ghost" data-bs-dismiss="modal">Cancel</button>
+          <button type="submit" class="btn btn-primary"><i class="bi bi-cloud-arrow-up"></i> Upload file</button>
+        </div>
+      </form>
+    </div>
+  </div>
+</div>
+
+{% include "_delete_modal.html" %}
+{% endblock %}

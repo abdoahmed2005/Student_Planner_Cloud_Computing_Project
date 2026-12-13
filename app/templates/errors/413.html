@@ -1,0 +1,10 @@
+{% extends "auth_base.html" %}
+{% block title %}File too large{% endblock %}
+{% block content %}
+<div class="auth-card error-card">
+  <span class="error-code">413</span>
+  <h1>That file is too large</h1>
+  <p>Study materials can be up to {{ max_mb }} MB. Please choose a smaller file and try again.</p>
+  <a class="btn btn-primary" href="{{ url_for('materials.index') }}"><i class="bi bi-arrow-left"></i> Back to materials</a>
+</div>
+{% endblock %}

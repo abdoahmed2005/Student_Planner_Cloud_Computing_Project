@@ -1,0 +1,10 @@
+{% extends "auth_base.html" %}
+{% block title %}Page not found{% endblock %}
+{% block content %}
+<div class="auth-card error-card">
+  <span class="error-code">404</span>
+  <h1>We couldn't find that page</h1>
+  <p>The page may have moved, or the item may not belong to your account.</p>
+  <a class="btn btn-primary" href="{{ url_for('dashboard.index') }}"><i class="bi bi-arrow-left"></i> Back to dashboard</a>
+</div>
+{% endblock %}
