@@ -1,0 +1,45 @@
+# DB-VM Compose file for the two-tier Azure deployment.
+# Run on the PRIVATE DB VM only (no public IP in steady state):
+#
+#   cd /opt/studyhub-db
+#   docker compose -f compose.db.yaml --env-file .env up -d
+#
+# PostgreSQL listens on port 5432 inside the VM, but the private subnet NSG
+# only allows TCP 5432 from the app subnet 10.20.1.0/24 and the VM has no
+# public IP. Data lives on the attached Azure Managed Disk mounted at
+# /mnt/studyhub-data (see azure-setup-db-vm.sh).
+services:
+  db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-studyhub}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}
+      POSTGRES_DB: ${POSTGRES_DB:-studyhub}
+      PGDATA: /var/lib/postgresql/data/pgdata
+      # Small footprint for the 1 GiB Standard_B2ats_v2 DB VM.
+      POSTGRES_INITDB_ARGS: "--data-checksums"
+    command:
+      - postgres
+      - -c
+      - shared_buffers=96MB
+      - -c
+      - max_connections=40
+      - -c
+      - work_mem=2MB
+      - -c
+      - effective_cache_size=256MB
+    volumes:
+      - /mnt/studyhub-data/postgres:/var/lib/postgresql/data/pgdata
+    ports:
+      - "5432:5432"
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U \"$$POSTGRES_USER\" -d \"$$POSTGRES_DB\""]
+      interval: 5s
+      timeout: 5s
+      retries: 12
+    restart: unless-stopped
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"

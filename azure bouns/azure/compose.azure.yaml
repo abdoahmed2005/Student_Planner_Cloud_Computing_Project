@@ -1,0 +1,30 @@
+# App-VM Compose file for the two-tier Azure deployment.
+# Run on the PUBLIC app VM only:
+#
+#   cd /opt/studyhub
+#   docker compose --project-directory /opt/studyhub \
+#     -f deploy/azure/compose.azure.yaml --env-file .env up -d --build
+#
+# PostgreSQL runs on the separate PRIVATE DB VM (see compose.db.yaml); the app
+# container connects over the VNet using DATABASE_URL in /opt/studyhub/.env.
+# Nothing in compose.yaml / deploy/compose.prod.yaml (AWS) is changed.
+services:
+  app:
+    build:
+      context: ${STUDYHUB_APP_DIR:-../..}
+      dockerfile: deploy/azure/Dockerfile.azure
+    env_file:
+      - ${STUDYHUB_ENV_FILE:-.env}
+    ports: !override
+      - "${APP_PORT:-80}:8000"
+    restart: unless-stopped
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "5"
+    security_opt:
+      - no-new-privileges:true
+    environment:
+      # Opt-in Azure Blob backend; unset/empty keeps the AWS S3 behaviour.
+      STORAGE_BACKEND: ${STORAGE_BACKEND:-azure}
