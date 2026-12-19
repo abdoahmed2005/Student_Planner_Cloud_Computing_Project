@@ -8,7 +8,17 @@ Amazon S3 bucket and served only through short-lived presigned URLs.
 This repository was built as a course project. The full specification and
 acceptance criteria are in `PROJECT_PROMPT.md`. For a full explanation of how the
 project works — architecture, data model, request lifecycle, security, and every
-feature — see [`PROJECT_DOCUMENTATION.md`](PROJECT_DOCUMENTATION.md).
+feature — see [`PROJECT_DOCUMENTATION.md`](PROJECT_DOCUMENTATION.md). For the
+visual deployment topology with users, VPC/subnets, security groups, IAM, EBS,
+S3, and numbered data flows, see [`ARCHITECTURE.md`](ARCHITECTURE.md) and its
+diagram [`architecture.svg`](architecture.svg). For the repeatable AWS CLI
+checks, expected outputs, and the CLI-vs-Console comparison, see
+[`AWS_CLI_OPERATIONS.md`](AWS_CLI_OPERATIONS.md). For the assessed write-up —
+requirements, trade-offs, test evidence, cost analysis, contribution table and
+AI-assistance declaration — see [`TECHNICAL_REPORT.md`](TECHNICAL_REPORT.md)
+(A4 export: [`TECHNICAL_REPORT.pdf`](TECHNICAL_REPORT.pdf)). For copy-paste
+instance verification commands with a plain-English explanation of each
+command, see [`INSTANCE_TESTING.md`](INSTANCE_TESTING.md).
 
 **Live deployment:** <https://studyhubs.duckdns.org>
 
@@ -20,9 +30,9 @@ feature — see [`PROJECT_DOCUMENTATION.md`](PROJECT_DOCUMENTATION.md).
 2. [Feature summary](#feature-summary)
 3. [Tech stack](#tech-stack)
 4. [Project layout](#project-layout)
-5. [Quick start with Docker](#quick-start-with-docker)
-6. [Environment variables](#environment-variables)
-7. [Local development without Docker](#local-development-without-docker)
+5. [Prerequisites](#prerequisites)
+6. [Local startup](#local-startup)
+7. [Configuration](#configuration)
 8. [Database schema](#database-schema)
 9. [Security model](#security-model)
 10. [S3 / study materials](#s3--study-materials)
@@ -34,40 +44,23 @@ feature — see [`PROJECT_DOCUMENTATION.md`](PROJECT_DOCUMENTATION.md).
 16. [AWS deployment — what was done](#aws-deployment--what-was-done)
 17. [Operations runbook](#operations-runbook)
 18. [Troubleshooting](#troubleshooting)
-19. [Production checklist](#production-checklist)
-20. [Known limitations](#known-limitations)
+19. [Teardown](#teardown)
+20. [Production checklist](#production-checklist)
+21. [Known limitations](#known-limitations)
 
 ---
 
 ## Architecture
 
-```
-                        https://studyhubs.duckdns.org
-                                   │
-                          ┌────────▼─────────┐
-                          │  Nginx (EC2)     │  TLS termination, :80 → :443
-                          │  Let's Encrypt   │
-                          └────────┬─────────┘
-                                   │ proxy_pass 127.0.0.1:8000
-                          ┌────────▼─────────┐
-                          │  Gunicorn ×2     │  Docker: studyhub-app-1
-                          │  Flask app       │
-                          └───┬──────────┬───┘
-                              │          │
-              ┌───────────────▼──┐   ┌───▼────────────────────┐
-              │ PostgreSQL 16    │   │ Amazon S3              │
-              │ studyhub-db-1    │   │ studyhub-materials-1   │
-              │ EBS 30 GB        │   │ presigned GET URLs     │
-              └──────────────────┘   └────────────────────────┘
-                              │
-                    ┌─────────▼──────────┐
-                    │ SMTP (Gmail)       │  resets + daily reminders
-                    └────────────────────┘
-```
+![StudyHub AWS production architecture](architecture.svg)
 
-- **Requests:** Browser → Nginx (443) → Gunicorn (127.0.0.1:8000) → Flask
-  blueprints. Nginx is the only public process; the app port is bound to
-  loopback by `deploy/compose.prod.yaml`.
+*Interactive-quality vector diagram: [`architecture.svg`](architecture.svg) ·
+PNG export: [`architecture.png`](architecture.png) · component and flow guide:
+[`ARCHITECTURE.md`](ARCHITECTURE.md).*
+
+- **Requests:** Browser → DuckDNS → Elastic IP → Nginx (443) → Gunicorn
+  (`127.0.0.1:8000`) → Flask blueprints. Nginx is the only public process; the
+  app port is bound to loopback by `deploy/compose.prod.yaml`.
 - **Persistence:** PostgreSQL data lives on the mounted EBS volume at
   `/mnt/studyhub-data/postgres`, not inside the container. Uploaded files never
   touch the instance disk; they go straight to S3.
@@ -134,7 +127,7 @@ Cloud_Project/
 │   ├── compose.prod.yaml      # binds 8000 to 127.0.0.1, log rotation, no-new-privileges
 │   ├── nginx/studyhub.conf
 │   └── systemd/               # studyhub.service + reminder service/timer
-├── scripts/                   # backup-db.sh, post-deploy-check.sh
+├── scripts/                   # backup-db.sh, post-deploy-check.sh, aws-inventory.sh, s3-roundtrip.sh
 ├── Dockerfile
 ├── docker-entrypoint.sh       # waits for DB, runs init-db, starts Gunicorn
 ├── compose.yaml               # app + db
@@ -143,15 +136,47 @@ Cloud_Project/
 ├── requirements.txt
 ├── requirements-dev.txt
 ├── PROJECT_PROMPT.md
+├── PROJECT_DOCUMENTATION.md   # full technical explanation
+├── ARCHITECTURE.md            # diagram guide: components, flows, boundaries
+├── architecture.svg           # AWS architecture diagram (source of truth)
+├── architecture.png           # raster export of the diagram
+├── AWS_CLI_OPERATIONS.md      # AWS CLI deliverable and evidence workflow
+├── TECHNICAL_REPORT.md        # assessed technical report (Markdown source)
+├── TECHNICAL_REPORT.pdf       # A4 PDF export of the report (embedded figure)
+├── INSTANCE_TESTING.md        # copy-paste instance tests with command explanations
 ├── studyhub-deploy.tar.gz     # production bundle (no .env, no tests)
 └── .env.example
 ```
 
 ---
 
-## Quick start with Docker
+## Prerequisites
 
-Requirements: Docker Desktop (or Docker Engine + Compose v2), and an `.env` file.
+| Requirement | Needed for | Notes |
+| --- | --- | --- |
+| Docker Desktop, or Docker Engine + Compose v2 | Local startup and deployment | `docker compose version` must succeed |
+| Python 3.12 | Running the app or tests on the host | `python --version` |
+| PostgreSQL 16 | Database | Supplied by Compose; SQLite is not supported |
+| AWS CLI v2 | S3 checks and the AWS CLI deliverable | Only for AWS work; not needed to develop the UI |
+| AWS account, private S3 bucket, IAM role | Material upload/download | Optional locally; see [AWS deployment](#aws-deployment--what-was-done) |
+| SMTP account (Gmail App Password) | Real email delivery | Optional; a blank `MAIL_SERVER` logs mail instead |
+| Git | Cloning and version control | Optional if the files are already present |
+
+Ports: 8000 for the app, 5433 for the test database published by
+`compose.test.yaml`, and 80/443 on EC2. The app needs outbound HTTPS for CDNs,
+S3, and OAuth, plus outbound SMTP for mail.
+
+---
+
+## Local startup
+
+Two supported paths: everything in Docker (closest to production), or Python on
+the host with PostgreSQL in Docker (fastest edit/refresh loop). Both use the
+same `.env` file.
+
+### Option A — everything in Docker
+
+Requirements: Docker Desktop (or Docker Engine + Compose v2) and an `.env` file.
 
 ```powershell
 Copy-Item .env.example .env
@@ -176,9 +201,50 @@ Production uses the overlay:
 docker compose -f compose.yaml -f deploy/compose.prod.yaml up -d --build
 ```
 
+### Option B — Python on the host, PostgreSQL in Docker
+
+You still need a PostgreSQL instance. The only supported database is PostgreSQL
+(not SQLite), because the app relies on PostgreSQL behaviour.
+
+```powershell
+python -m venv .venv
+.\.venv\Scripts\Activate.ps1
+pip install -r requirements-dev.txt
+
+# with Docker only for the database:
+docker compose -f compose.yaml -f compose.test.yaml up -d db
+docker compose exec db psql -U studyhub -d postgres -c "CREATE DATABASE studyhub_test;"
+
+# .env already points DATABASE_URL at 127.0.0.1:5433 (the port published above)
+flask --app app init-db
+flask --app app run --debug --port 8000
+```
+
+`flask run` defaults to port 5000; `--port 8000` matches
+`APP_BASE_URL=http://127.0.0.1:8000` in `.env.example`.
+
+### Useful commands
+
+```powershell
+flask --app app routes          # list endpoints
+flask --app app check-db        # verify DB connectivity
+flask --app app init-db         # create missing tables
+flask --app app check-mail      # authenticate to SMTP without sending
+flask --app app send-test-email you@example.com
+flask --app app notify-due-tasks --dry-run   # preview tomorrow's reminders
+flask --app app notify-due-tasks             # send them
+```
+
+Inside the running container, prefix with `docker compose exec app`, for
+example:
+
+```bash
+sudo docker compose exec app flask --app app check-db
+```
+
 ---
 
-## Environment variables
+## Configuration
 
 | Variable | Purpose | Local default |
 | --- | --- | --- |
@@ -277,46 +343,6 @@ containers (`docker compose ... up -d`); Flask's reloader does not watch `.env`.
   after HTTPS works, not before.
 - `APP_TIMEZONE` (e.g. `Africa/Cairo`) drives "today", dashboard counts, task
   filters, and overdue badges. The server itself can stay in UTC.
-
----
-
-## Local development without Docker
-
-You still need a PostgreSQL instance. The only supported test database is
-PostgreSQL (not SQLite), because the app relies on PostgreSQL behaviour.
-
-```powershell
-python -m venv .venv
-.\.venv\Scripts\Activate.ps1
-pip install -r requirements-dev.txt
-
-# with Docker only for the database:
-docker compose -f compose.yaml -f compose.test.yaml up -d db
-docker compose exec db psql -U studyhub -d postgres -c "CREATE DATABASE studyhub_test;"
-
-# .env already points DATABASE_URL at 127.0.0.1:5433 (the port published above)
-flask --app app init-db
-flask --app app run --debug
-```
-
-### Useful commands
-
-```powershell
-flask --app app routes          # list endpoints
-flask --app app check-db        # verify DB connectivity
-flask --app app init-db         # create missing tables
-flask --app app check-mail      # authenticate to SMTP without sending
-flask --app app send-test-email you@example.com
-flask --app app notify-due-tasks --dry-run   # preview tomorrow's reminders
-flask --app app notify-due-tasks             # send them
-```
-
-Inside the running container, prefix with `docker compose exec app`, for
-example:
-
-```bash
-sudo docker compose exec app flask --app app check-db
-```
 
 ---
 
@@ -620,6 +646,9 @@ force, retry, console, dry run, CLI), and the theme markup/assets.
 Everything below was executed on the live instance. Values in angle brackets
 are secrets and are **not** recorded here.
 
+For the read-only inventory, the S3 round-trip check, expected outputs, and
+copy-paste evidence capture, see [`AWS_CLI_OPERATIONS.md`](AWS_CLI_OPERATIONS.md).
+
 ### Resources created
 
 | Resource | Value / setting |
@@ -736,7 +765,7 @@ ls -ld /opt/studyhub
 From Windows:
 
 ```powershell
-scp -i studyhub-key.pem studyhub-deploy.tar.gz ec2-user@<ELASTIC_IP>:/tmp/
+scp -i StudyHub-Key.pem studyhub-deploy.tar.gz ec2-user@<ELASTIC_IP>:/tmp/
 ```
 
 On EC2:
@@ -905,8 +934,10 @@ PostgreSQL data lives outside the containers, so `down` and `up` are safe.
 # on Windows, rebuild the bundle (excludes .env, tests, caches)
 tar -czf studyhub-deploy.tar.gz --exclude=__pycache__ --exclude=*.pyc --exclude=.env `
   Dockerfile docker-entrypoint.sh requirements.txt compose.yaml .dockerignore `
-  app deploy scripts README.md .env.example
-scp -i studyhub-key.pem studyhub-deploy.tar.gz ec2-user@<ELASTIC_IP>:/tmp/
+  app deploy scripts README.md PROJECT_DOCUMENTATION.md ARCHITECTURE.md architecture.svg architecture.png `
+  AWS_CLI_OPERATIONS.md TECHNICAL_REPORT.md TECHNICAL_REPORT.pdf `
+  INSTANCE_TESTING.md .env.example
+scp -i StudyHub-Key.pem studyhub-deploy.tar.gz ec2-user@<ELASTIC_IP>:/tmp/
 ```
 
 ```bash
@@ -996,6 +1027,126 @@ Changing `SECRET_KEY` logs everyone out and invalidates outstanding reset links.
 | Cert renewal fails | Port 80 blocked or DNS changed | Open 80, verify the DuckDNS A record, rerun `certbot renew` |
 | Uploads fail | Missing bucket/role/config | Check `S3_BUCKET_NAME`, `AWS_REGION`, `aws sts get-caller-identity` |
 | Disk full | Logs or old images | `docker system df`, prune unused images, check `/var/log` |
+
+---
+
+## Teardown
+
+Teardown is irreversible once the database volume and bucket are deleted. Take
+a backup first if there is any chance you will need the data.
+
+### Local
+
+```powershell
+docker compose down        # stop app + db (same project for every overlay), keep volumes
+docker compose down -v     # also delete the local PostgreSQL volume
+```
+
+Remove `.venv` and `.pytest_cache` by hand if you want a clean checkout. The
+`.env` file is ignored by Git; delete it separately if it holds real secrets.
+
+### Production (AWS)
+
+Run these on EC2 unless marked otherwise. Start by running
+`./scripts/aws-inventory.sh` to confirm exactly which resources exist.
+
+**1. Stop the schedules and containers.**
+
+```bash
+sudo systemctl disable --now studyhub-reminders.timer studyhub-reminders.service
+sudo systemctl disable --now studyhub.service
+cd /opt/studyhub
+sudo docker compose -f compose.yaml -f deploy/compose.prod.yaml down
+```
+
+Do **not** add `-v` here: it deletes named volumes, and the database data lives
+on the EBS volume, not in a named volume.
+
+**2. Final backup (optional).**
+
+```bash
+sudo ./scripts/backup-db.sh
+sudo ls -lh /var/backups/studyhub
+```
+
+Copy any dump off the instance before deleting the volume.
+
+**3. Empty S3 (only if the study materials are no longer needed).**
+
+```bash
+aws s3 rm s3://studyhub-materials-1 --recursive
+aws s3 ls  s3://studyhub-materials-1          # must list nothing
+```
+
+**4. Terminate compute and delete storage.** Run steps 4–7 from a workstation
+with a profile (or with the role's credentials), not from inside the instance
+you are terminating.
+
+```bash
+aws ec2 terminate-instances --instance-ids <instance-id>
+aws ec2 wait instance-terminated --instance-ids <instance-id>
+
+# the data volume has DeleteOnTermination=false, so it survives termination
+aws ec2 describe-volumes \
+  --filters Name=status,Values=available \
+  --query 'Volumes[].{ID:VolumeId,Size:Size,AZ:AvailabilityZone,Name:Tags[?Key==`Name`]|[0].Value}' \
+  --output table
+aws ec2 delete-volume --volume-id <data-volume-id>
+```
+
+- Delete any snapshots you created (`aws ec2 describe-snapshots --owner-ids self`
+  then `aws ec2 delete-snapshot --snapshot-id <id>`).
+- Release the Elastic IP (`aws ec2 release-address --allocation-id <id>`);
+  unassociated Elastic IPs are billed.
+- Delete the security group once no instance uses it.
+- Delete the key pair (`aws ec2 delete-key-pair --key-name <name>`) and remove
+  `StudyHub-Key.pem` from the workstation.
+
+**5. IAM role.**
+
+Remove the role from the instance profile, remove the profile from the role,
+detach any managed policies, delete the profile, then delete the role:
+
+```bash
+aws iam remove-role-from-instance-profile \
+  --instance-profile-name <profile-name> --role-name StudyHub-EC2-Role
+aws iam delete-instance-profile --instance-profile-name <profile-name>
+aws iam list-attached-role-policies  --role-name StudyHub-EC2-Role
+aws iam list-role-policies           --role-name StudyHub-EC2-Role
+aws iam detach-role-policy --role-name StudyHub-EC2-Role --policy-arn <arn>
+aws iam delete-role-policy --role-name StudyHub-EC2-Role --policy-name <name>
+aws iam delete-role --role-name StudyHub-EC2-Role
+```
+
+**6. Bucket and DNS.**
+
+```bash
+aws s3api delete-bucket --bucket studyhub-materials-1 --region <region>
+```
+
+In the AWS Console check that the bucket is gone, then delete the
+`studyhubs` record in DuckDNS. Remove the OAuth client and revoke the Gmail
+App Password (Google Account → Security → App passwords) so no credentials
+remain valid.
+
+**7. Final check.**
+
+From a workstation, confirm the account is clean:
+
+```bash
+aws ec2 describe-instances --query 'Reservations[].Instances[].InstanceId' --output text
+aws ec2 describe-volumes   --query 'Volumes[].VolumeId' --output text
+aws s3 ls s3://studyhub-materials-1      # should report the bucket does not exist
+```
+
+Check the Billing → Cost Explorer page a day later: volume, snapshot, and
+unassociated Elastic IP charges can continue after the instance is gone.
+
+> **Just pausing instead of tearing down?** `aws ec2 stop-instances` stops
+> compute billing but keeps the EBS volume, snapshots, Elastic IP, and bucket,
+> and the site stays offline. Start it again later with `aws ec2
+> start-instances`, then `sudo docker compose ... up -d` and
+> `sudo systemctl start nginx studyhub-reminders.timer`.
 
 ---
 

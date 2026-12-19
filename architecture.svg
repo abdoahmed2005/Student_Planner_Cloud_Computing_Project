@@ -1,0 +1,370 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1800 1610" width="1800" height="1610" role="img" aria-labelledby="diagram-title diagram-desc">
+  <title id="diagram-title">StudyHub — AWS Production Architecture</title>
+  <desc id="diagram-desc">Users reach StudyHub over HTTPS through DuckDNS and an Elastic IP into an EC2 instance running Nginx and Docker Compose (Flask app and PostgreSQL). PostgreSQL data lives on an EBS volume, study materials live in a private S3 bucket, and an IAM instance role supplies temporary credentials. Email is sent through Gmail SMTP.</desc>
+
+  <defs>
+    <filter id="shadow" x="-10%" y="-10%" width="120%" height="130%">
+      <feDropShadow dx="0" dy="2" stdDeviation="3" flood-color="#0B2545" flood-opacity="0.10"/>
+    </filter>
+    <filter id="shadow-sm" x="-10%" y="-10%" width="120%" height="130%">
+      <feDropShadow dx="0" dy="1" stdDeviation="2" flood-color="#0B2545" flood-opacity="0.08"/>
+    </filter>
+    <marker id="a-blue" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0,0 L10,5 L0,10 z" fill="#1D4ED8"/>
+    </marker>
+    <marker id="a-teal" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0,0 L10,5 L0,10 z" fill="#0F766E"/>
+    </marker>
+    <marker id="a-purple" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0,0 L10,5 L0,10 z" fill="#6D28D9"/>
+    </marker>
+    <marker id="a-green" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0,0 L10,5 L0,10 z" fill="#15803D"/>
+    </marker>
+    <marker id="a-amber" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0,0 L10,5 L0,10 z" fill="#B45309"/>
+    </marker>
+    <marker id="a-violet" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0,0 L10,5 L0,10 z" fill="#7C3AED"/>
+    </marker>
+    <marker id="a-slate" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0,0 L10,5 L0,10 z" fill="#475569"/>
+    </marker>
+    <marker id="a-grey" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0,0 L10,5 L0,10 z" fill="#94A3B8"/>
+    </marker>
+  </defs>
+
+  <style>
+    text { font-family: 'Segoe UI', 'Helvetica Neue', Arial, sans-serif; fill: #1F2933; }
+    .h1 { font-size: 28px; font-weight: 700; fill: #0B2545; }
+    .subtitle { font-size: 13.5px; fill: #486581; }
+    .meta { font-size: 12px; fill: #486581; }
+    .region-label { font-size: 13px; font-weight: 700; fill: #B45309; }
+    .vpc-label { font-size: 13px; font-weight: 700; fill: #276749; }
+    .az-label { font-size: 12px; font-weight: 700; fill: #2F6B4F; }
+    .subnet-label { font-size: 12px; font-weight: 700; fill: #276749; }
+    .sg-label { font-size: 12px; font-weight: 700; fill: #9B2C2C; }
+    .sg-rule { font-size: 11px; fill: #742A2A; }
+    .box-title { font-size: 15px; font-weight: 700; fill: #102A43; }
+    .box-title-sm { font-size: 13.5px; font-weight: 700; fill: #102A43; }
+    .body { font-size: 11.5px; fill: #334E68; }
+    .body-sm { font-size: 11px; fill: #334E68; }
+    .tiny { font-size: 10.5px; fill: #486581; }
+    .tiny-strong { font-size: 10.5px; font-weight: 600; fill: #334E68; }
+    .mono { font-family: 'Cascadia Mono', 'Consolas', 'Courier New', monospace; }
+    .badge-num { font-size: 11.5px; font-weight: 700; fill: #FFFFFF; text-anchor: middle; dominant-baseline: central; }
+    .flow-text { font-size: 12px; fill: #243B53; }
+    .flow-num { font-size: 11px; font-weight: 700; fill: #FFFFFF; text-anchor: middle; dominant-baseline: central; }
+    .legend-title { font-size: 15px; font-weight: 700; fill: #0B2545; }
+    .note { font-size: 11px; fill: #486581; }
+    .flow-line { fill: none; stroke-width: 2.2; stroke-linejoin: round; stroke-linecap: round; }
+  </style>
+
+  <!-- Canvas -->
+  <rect x="0" y="0" width="1800" height="1610" fill="#F4F7FB"/>
+
+  <!-- Title block -->
+  <text x="40" y="38" class="h1">StudyHub — AWS Production Architecture</text>
+  <text x="40" y="62" class="subtitle">Single EC2 instance in a public subnet · Docker Compose (Flask + PostgreSQL 16) · EBS data volume · private S3 · IAM instance role</text>
+  <text x="1760" y="38" class="meta" text-anchor="end">Region: us-east-1 · Live: https://studyhubs.duckdns.org</text>
+  <text x="1760" y="58" class="meta" text-anchor="end">Users, network, identity, storage and data flows — numbers match the legend below</text>
+
+  <!-- ===================== EXTERNAL ACTORS & SERVICES ===================== -->
+  <!-- Students / browser -->
+  <rect x="40" y="82" width="260" height="110" rx="12" fill="#FFFFFF" stroke="#CBD5E1" stroke-width="1.4" filter="url(#shadow)"/>
+  <rect x="40" y="94" width="4" height="86" rx="2" fill="#1D4ED8"/>
+  <text x="62" y="115" class="box-title">Students</text>
+  <text x="62" y="140" class="body">Web browser · HTTPS 443</text>
+  <text x="62" y="159" class="body mono" style="font-size:11px">studyhubs.duckdns.org</text>
+  <text x="62" y="177" class="tiny">DuckDNS A record → 44.196.208.78</text>
+
+  <!-- Admin -->
+  <rect x="325" y="82" width="250" height="110" rx="12" fill="#FFFFFF" stroke="#CBD5E1" stroke-width="1.4" filter="url(#shadow)"/>
+  <rect x="325" y="94" width="4" height="86" rx="2" fill="#475569"/>
+  <text x="346" y="115" class="box-title-sm">Admin workstation</text>
+  <text x="346" y="140" class="body">SSH :22 (admin IP only)</text>
+  <text x="346" y="159" class="body">AWS CLI v2 · scp deploys</text>
+  <text x="346" y="177" class="tiny">Key pair: StudyHub-Key.pem</text>
+
+  <!-- Gmail SMTP -->
+  <rect x="600" y="82" width="300" height="110" rx="12" fill="#FFFBEB" stroke="#E8C27A" stroke-width="1.4" filter="url(#shadow)"/>
+  <rect x="600" y="94" width="4" height="86" rx="2" fill="#B45309"/>
+  <text x="622" y="115" class="box-title-sm">Gmail SMTP relay</text>
+  <text x="622" y="140" class="body mono" style="font-size:11px">smtp.gmail.com :587</text>
+  <text x="622" y="159" class="body">STARTTLS · App Password auth</text>
+  <text x="622" y="177" class="tiny">Google Workspace / free Gmail</text>
+
+  <!-- Student inbox -->
+  <rect x="930" y="82" width="280" height="110" rx="12" fill="#FFFBEB" stroke="#E8C27A" stroke-width="1.4" filter="url(#shadow)"/>
+  <rect x="930" y="94" width="4" height="86" rx="2" fill="#B45309"/>
+  <text x="952" y="115" class="box-title-sm">Student inbox</text>
+  <text x="952" y="140" class="body">Password-reset links</text>
+  <text x="952" y="159" class="body">Daily deadline digest</text>
+  <text x="952" y="177" class="tiny">One digest per student</text>
+
+  <!-- OAuth identity provider -->
+  <rect x="1340" y="82" width="420" height="110" rx="12" fill="#FFFFFF" stroke="#94A3B8" stroke-width="1.4" stroke-dasharray="6 5" filter="url(#shadow)"/>
+  <rect x="1340" y="94" width="4" height="86" rx="2" fill="#94A3B8"/>
+  <text x="1362" y="115" class="box-title-sm">Google / Microsoft OAuth <tspan font-weight="400" font-size="12" fill="#64748B">(optional OIDC)</tspan></text>
+  <text x="1362" y="140" class="body">Authorization Code flow via Authlib</text>
+  <text x="1362" y="159" class="body">Callback: /auth/oauth/&lt;provider&gt;/callback</text>
+  <text x="1362" y="177" class="tiny">Buttons hidden unless client ID and secret are configured</text>
+
+  <!-- ===================== AWS CLOUD / REGION ===================== -->
+  <rect x="30" y="230" width="1740" height="1100" rx="16" fill="#FFFDF8" stroke="#D97706" stroke-width="2"/>
+  <text x="50" y="262" class="region-label">AWS Cloud · Region us-east-1</text>
+
+  <!-- VPC -->
+  <rect x="55" y="295" width="1090" height="1010" rx="14" fill="#F1FAF4" stroke="#2F855A" stroke-width="2"/>
+  <text x="74" y="324" class="vpc-label">VPC (default)</text>
+  <!-- Internet Gateway pill -->
+  <rect x="860" y="305" width="270" height="34" rx="17" fill="#FFF7E6" stroke="#D97706" stroke-width="1.3"/>
+  <text x="995" y="326" class="tiny-strong" text-anchor="middle" style="fill:#92400E">Internet Gateway · route 0.0.0.0/0 → igw</text>
+
+  <!-- Availability Zone -->
+  <rect x="75" y="345" width="1050" height="940" rx="12" fill="#E6F4EC" stroke="#4C9A6A" stroke-width="1.5" stroke-dasharray="7 5"/>
+  <text x="1124" y="372" class="az-label" text-anchor="end">Availability Zone · us-east-1a</text>
+
+  <!-- Public subnet -->
+  <rect x="95" y="400" width="1010" height="620" rx="12" fill="#D8EFE2" stroke="#3B8C6E" stroke-width="1.6"/>
+  <text x="1088" y="424" class="subnet-label" text-anchor="end">Public subnet</text>
+  <text x="1088" y="442" class="tiny" text-anchor="end" style="fill:#276749">auto-assign public IPv4 · route 0.0.0.0/0 → Internet Gateway</text>
+
+  <!-- Security group boundary -->
+  <rect x="120" y="485" width="960" height="510" rx="12" fill="#FFF5F5" fill-opacity="0.65" stroke="#C53030" stroke-width="2" stroke-dasharray="9 6"/>
+  <text x="1064" y="508" class="sg-label" text-anchor="end">Security Group · stateful · sg-StudyHub</text>
+  <text x="1064" y="527" class="sg-rule" text-anchor="end">Inbound: 22 ← admin IP/CIDR · 80, 443 ← 0.0.0.0/0 · no 5432 / 8000</text>
+  <text x="1064" y="544" class="sg-rule" text-anchor="end">Outbound: all (HTTPS 443 → S3/SMTP/OAuth · SMTP 587 · IMDS 169.254.169.254)</text>
+
+  <!-- EC2 instance -->
+  <rect x="140" y="545" width="920" height="430" rx="12" fill="#FFF4E8" stroke="#DD6B20" stroke-width="2"/>
+  <text x="650" y="570" class="box-title-sm" style="fill:#9C4221">EC2 instance · Amazon Linux 2023</text>
+  <rect x="886" y="552" width="164" height="24" rx="12" fill="#FFF7E6" stroke="#D97706" stroke-width="1.1"/>
+  <text x="968" y="568" class="tiny-strong" text-anchor="middle" style="fill:#92400E;font-size:9.5px">Elastic IP 44.196.208.78</text>
+
+  <!-- EBS volume (inside AZ, outside subnet) -->
+  <rect x="320" y="1075" width="560" height="150" rx="12" fill="#EAF8EF" stroke="#2F855A" stroke-width="1.8" filter="url(#shadow-sm)"/>
+  <rect x="320" y="1087" width="4" height="126" rx="2" fill="#2F855A"/>
+  <text x="342" y="1102" class="box-title-sm" style="fill:#22543D">Amazon EBS volume · 30 GB data volume</text>
+  <text x="342" y="1126" class="body">Device /dev/nvme1n1 · ext4 · mounted at /mnt/studyhub-data (fstab, nofail)</text>
+  <text x="342" y="1146" class="body">PostgreSQL data: /mnt/studyhub-data/postgres (owned by UID/GID 70:70)</text>
+  <text x="342" y="1166" class="body">Persists across container restarts and redeploys · DeleteOnTermination = false</text>
+  <text x="342" y="1188" class="tiny">Same Availability Zone as EC2 · EBS snapshots not yet scheduled (recommended)</text>
+
+  <!-- ===================== EC2 INTERNALS ===================== -->
+  <!-- Nginx reverse proxy -->
+  <rect x="160" y="625" width="165" height="310" rx="10" fill="#F8FAFC" stroke="#475569" stroke-width="1.8"/>
+  <text x="242" y="654" class="box-title" text-anchor="middle" style="fill:#1E293B">Nginx</text>
+  <text x="242" y="684" class="body-sm" text-anchor="middle">TLS termination :443</text>
+  <text x="242" y="701" class="body-sm" text-anchor="middle">Let's Encrypt cert</text>
+  <text x="242" y="718" class="body-sm" text-anchor="middle">(certbot auto-renew)</text>
+  <text x="242" y="744" class="body-sm" text-anchor="middle">HTTP :80 → 301 HTTPS</text>
+  <text x="242" y="770" class="body-sm" text-anchor="middle">proxy_pass</text>
+  <text x="242" y="787" class="body-sm mono" text-anchor="middle" style="font-size:10.5px">127.0.0.1:8000</text>
+  <text x="242" y="813" class="body-sm" text-anchor="middle">X-Forwarded-* headers</text>
+  <text x="242" y="839" class="body-sm" text-anchor="middle">static assets</text>
+  <text x="242" y="856" class="body-sm" text-anchor="middle">/healthz</text>
+  <text x="242" y="888" class="tiny" text-anchor="middle">only public process</text>
+  <text x="242" y="904" class="tiny" text-anchor="middle">(besides SSH)</text>
+
+  <!-- Docker Compose boundary -->
+  <rect x="380" y="600" width="660" height="355" rx="12" fill="#FAFAFF" stroke="#6366F1" stroke-width="1.8" stroke-dasharray="7 5"/>
+  <text x="800" y="624" class="tiny-strong" text-anchor="middle" style="fill:#4338CA">Docker Compose project (studyhub)</text>
+
+  <!-- App container -->
+  <rect x="400" y="650" width="280" height="205" rx="10" fill="#EAF2FF" stroke="#3B6FD8" stroke-width="1.8"/>
+  <text x="540" y="678" class="box-title-sm" text-anchor="middle" style="fill:#1E3A8A">studyhub-app-1</text>
+  <text x="540" y="697" class="tiny-strong" text-anchor="middle" style="fill:#1D4ED8">Gunicorn ×2 workers · Flask 3</text>
+  <line x1="416" y1="709" x2="664" y2="709" stroke="#BBD0F5" stroke-width="1"/>
+  <text x="416" y="730" class="body-sm">• Sessions, CSRF, rate limiting</text>
+  <text x="416" y="750" class="body-sm">• Courses · tasks · dashboard</text>
+  <text x="416" y="770" class="body-sm">• Study materials (S3 presign)</text>
+  <text x="416" y="790" class="body-sm">• Calendar · theme · profile</text>
+  <text x="416" y="810" class="body-sm">• OAuth · password reset · reminders</text>
+  <text x="416" y="830" class="body-sm">• CLI: notify-due-tasks · /healthz</text>
+  <text x="540" y="846" class="tiny" text-anchor="middle">published only on 127.0.0.1:8000</text>
+
+  <!-- DB container -->
+  <rect x="770" y="650" width="250" height="205" rx="10" fill="#EEF0FF" stroke="#5A4FCF" stroke-width="1.8"/>
+  <text x="895" y="678" class="box-title-sm" text-anchor="middle" style="fill:#3730A3">studyhub-db-1</text>
+  <text x="895" y="697" class="tiny-strong" text-anchor="middle" style="fill:#4338CA">PostgreSQL 16 (Alpine)</text>
+  <line x1="784" y1="709" x2="1006" y2="709" stroke="#C7CCF5" stroke-width="1"/>
+  <text x="784" y="730" class="tiny" style="fill:#334E68">• Port 5432 — internal Docker network</text>
+  <text x="784" y="750" class="tiny" style="fill:#334E68">• No host port published</text>
+  <text x="784" y="770" class="tiny" style="fill:#334E68">• Data dir mounted from EBS</text>
+  <text x="784" y="790" class="tiny" style="fill:#334E68">• Files owned UID/GID 70:70</text>
+  <text x="784" y="810" class="tiny" style="fill:#334E68">• Reminders deduped by</text>
+  <text x="798" y="828" class="tiny mono" style="fill:#334E68">(task_id, due_date) UNIQUE</text>
+
+  <!-- systemd strip -->
+  <rect x="400" y="872" width="580" height="68" rx="8" fill="#EEF2FF" stroke="#6366F1" stroke-width="1.4"/>
+  <circle cx="418" cy="896" r="9" fill="#475569"/>
+  <text x="418" y="896" class="flow-num">9</text>
+  <text x="434" y="892" class="tiny" style="fill:#312E81">systemd: studyhub.service → compose up on boot</text>
+  <text x="434" y="910" class="tiny" style="fill:#312E81">studyhub-reminders.timer → .service daily 08:00 → flask notify-due-tasks</text>
+  <text x="434" y="928" class="tiny" style="fill:#312E81">Runs in studyhub-app-1; task_reminders dedupe prevents repeat emails</text>
+
+  <!-- Flow 2: Nginx -> app loopback -->
+  <line x1="325" y1="760" x2="400" y2="760" class="flow-line" stroke="#0F766E" marker-start="url(#a-teal)" marker-end="url(#a-teal)"/>
+  <circle cx="362" cy="760" r="11" fill="#0F766E"/>
+  <text x="362" y="760" class="badge-num">2</text>
+  <text x="362" y="787" class="tiny" text-anchor="middle" style="fill:#0F766E;font-size:9.5px">127.0.0.1:8000</text>
+
+  <!-- Flow 3: app <-> db -->
+  <line x1="680" y1="710" x2="770" y2="710" class="flow-line" stroke="#6D28D9" marker-start="url(#a-purple)" marker-end="url(#a-purple)"/>
+  <circle cx="725" cy="710" r="11" fill="#6D28D9"/>
+  <text x="725" y="710" class="badge-num">3</text>
+  <text x="725" y="736" class="tiny" text-anchor="middle" style="fill:#6D28D9;font-size:9.5px">SQL :5432</text>
+  <text x="725" y="749" class="tiny" text-anchor="middle" style="fill:#6D28D9;font-size:8.5px">Docker bridge</text>
+
+  <!-- Flow 10: db -> EBS -->
+  <path d="M 1008 855 V 1045 H 850 V 1075" class="flow-line" stroke="#15803D" marker-end="url(#a-green)"/>
+  <circle cx="850" cy="1060" r="11" fill="#15803D"/>
+  <text x="850" y="1060" class="flow-num" style="font-size:10px">10</text>
+  <text x="868" y="1054" class="tiny" style="fill:#166534">ext4 mount</text>
+
+  <!-- ===================== IAM ===================== -->
+  <rect x="1180" y="300" width="300" height="170" rx="12" fill="#F5F3FF" stroke="#7C3AED" stroke-width="1.8" filter="url(#shadow-sm)"/>
+  <rect x="1180" y="312" width="4" height="146" rx="2" fill="#7C3AED"/>
+  <text x="1198" y="328" class="box-title-sm" style="fill:#5B21B6">AWS IAM</text>
+  <text x="1198" y="349" class="body-sm" style="font-weight:600;fill:#4C1D95">Role: StudyHub-EC2-Role</text>
+  <text x="1198" y="367" class="tiny" style="fill:#334E68">Instance profile attached to the EC2 instance</text>
+  <text x="1198" y="386" class="tiny" style="fill:#334E68">Allows on studyhub-materials-1/*:</text>
+  <text x="1198" y="404" class="tiny mono" style="fill:#4C1D95">s3:PutObject · s3:GetObject</text>
+  <text x="1198" y="420" class="tiny mono" style="fill:#4C1D95">s3:DeleteObject · s3:ListBucket</text>
+  <text x="1198" y="448" class="tiny-strong" style="fill:#6D28D9">STS credentials via IMDSv2 — no keys stored</text>
+
+  <!-- ===================== S3 ===================== -->
+  <rect x="1180" y="560" width="520" height="340" rx="12" fill="#F3FBF5" stroke="#2F855A" stroke-width="1.8" filter="url(#shadow-sm)"/>
+  <rect x="1180" y="574" width="4" height="312" rx="2" fill="#2F855A"/>
+  <text x="1198" y="592" class="box-title" style="fill:#22543D">Amazon S3 · studyhub-materials-1</text>
+  <text x="1198" y="613" class="tiny" style="fill:#276749">Private bucket and private objects — the app is the only writer</text>
+
+  <rect x="1198" y="628" width="230" height="26" rx="13" fill="#E6F6EC" stroke="#2F855A" stroke-width="1.1"/>
+  <text x="1313" y="645" class="tiny-strong" text-anchor="middle" style="fill:#22543D">Block Public Access: ON</text>
+  <rect x="1438" y="628" width="244" height="26" rx="13" fill="#E6F6EC" stroke="#2F855A" stroke-width="1.1"/>
+  <text x="1560" y="645" class="tiny-strong" text-anchor="middle" style="fill:#22543D">Default encryption: AES256</text>
+
+  <text x="1198" y="684" class="tiny-strong" style="fill:#22543D">Key layout</text>
+  <rect x="1198" y="694" width="484" height="34" rx="6" fill="#FFFFFF" stroke="#A7D7B8" stroke-width="1.1"/>
+  <text x="1212" y="716" class="mono" style="font-size:11.5px;fill:#22543D">materials/user-&lt;id&gt;/course-&lt;id&gt;/&lt;uuid&gt;.&lt;ext&gt;</text>
+
+  <text x="1198" y="758" class="tiny-strong" style="fill:#22543D">Access paths</text>
+  <text x="1198" y="780" class="body">• App → S3 over HTTPS with temporary role credentials</text>
+  <text x="1198" y="800" class="body">• Browser → S3 via presigned GET URL (expires ≤ 300 s)</text>
+  <text x="1198" y="820" class="body">• Ownership is checked in the app before any URL is issued</text>
+  <text x="1198" y="840" class="body">• The bucket itself is never made public</text>
+  <text x="1198" y="874" class="tiny" style="fill:#486581">Stores PDF, Office, text and image files · max 25 MB per upload</text>
+
+  <!-- ===================== NOTES PANEL ===================== -->
+  <rect x="1180" y="930" width="520" height="300" rx="12" fill="#FFFFFF" stroke="#D9E2EC" stroke-width="1.3" filter="url(#shadow-sm)"/>
+  <text x="1198" y="960" class="body" style="font-weight:700;font-size:12.5px;fill:#334E68">External dependencies &amp; operational notes</text>
+  <text x="1198" y="988" class="body-sm">• Gmail SMTP smtp.gmail.com:587 → resets, test mail, daily digest</text>
+  <text x="1198" y="1008" class="body-sm">• OAuth 2.0 / OIDC (Google, Microsoft) — optional; hidden until</text>
+  <text x="1210" y="1026" class="body-sm">a client ID + secret are configured (browser redirect flow)</text>
+  <text x="1198" y="1046" class="body-sm">• Let's Encrypt via certbot — auto-renewed; :80 redirects to :443</text>
+  <text x="1198" y="1066" class="body-sm">• Front-end CDNs: Bootstrap 5.3, Icons, fonts, Chart.js, FullCalendar</text>
+  <text x="1198" y="1086" class="body-sm">• Reminder job: APP_TIMEZONE picks "tomorrow"; timer fires 08:00</text>
+  <text x="1198" y="1106" class="body-sm">• Backups: scripts/backup-db.sh → /var/backups/studyhub (+ S3 copy)</text>
+  <text x="1198" y="1126" class="body-sm">• Outbound egress via Internet Gateway + Elastic IP; no NAT gateway</text>
+  <text x="1198" y="1146" class="body-sm">• No static AWS access keys — role credentials via IMDSv2 only</text>
+  <text x="1198" y="1166" class="body-sm">• Ops checks: scripts/aws-inventory.sh · scripts/s3-roundtrip.sh</text>
+  <text x="1198" y="1186" class="body-sm">• State: PostgreSQL → EBS · files → S3 · sessions → signed cookies</text>
+
+  <!-- ===================== FLOW ARROWS ===================== -->
+  <!-- Flow 1: browser <-> Nginx over HTTPS (vertical) -->
+  <line x1="285" y1="192" x2="285" y2="625" class="flow-line" stroke="#1D4ED8" stroke-width="2.6" marker-start="url(#a-blue)" marker-end="url(#a-blue)"/>
+  <circle cx="285" cy="262" r="11" fill="#1D4ED8"/>
+  <text x="285" y="262" class="badge-num">1</text>
+  <text x="300" y="266" class="tiny-strong" style="fill:#1D4ED8">HTTPS 443 · TLS 1.2/1.3 → Nginx (HTTP :80 → 301)</text>
+
+  <!-- Admin SSH -->
+  <line x1="450" y1="192" x2="450" y2="545" class="flow-line" stroke="#475569" stroke-width="1.8" stroke-dasharray="6 5" marker-end="url(#a-slate)"/>
+  <text x="462" y="316" class="tiny" style="fill:#475569">SSH :22 (admin IP only)</text>
+
+  <!-- Flow 4: app -> S3 API -->
+  <path d="M 470 650 V 586 H 1180" class="flow-line" stroke="#15803D" marker-end="url(#a-green)"/>
+  <circle cx="1120" cy="586" r="11" fill="#15803D"/>
+  <text x="1120" y="586" class="badge-num">4</text>
+  <text x="1196" y="543" class="body-sm" style="font-weight:600;fill:#15803D">HTTPS 443 · S3 API (SigV4, role credentials)</text>
+
+  <!-- Flow 5: S3 -> browser presigned GET -->
+  <path d="M 1660 560 V 210 H 325 V 134 H 300" class="flow-line" stroke="#15803D" stroke-width="2.4" stroke-dasharray="7 4" marker-end="url(#a-green)"/>
+  <circle cx="1560" cy="210" r="11" fill="#15803D"/>
+  <text x="1560" y="210" class="badge-num">5</text>
+  <rect x="690" y="196" width="520" height="28" rx="6" fill="#FFFFFF" fill-opacity="0.96" stroke="#BBE3C8" stroke-width="1"/>
+  <text x="950" y="214" class="flow-text" text-anchor="middle" style="font-size:11.5px;fill:#166534">Presigned GET (HTTPS, expires ≤ 300 s) — browser downloads directly from S3</text>
+
+  <!-- Flow 6: app -> Gmail SMTP -->
+  <line x1="640" y1="650" x2="640" y2="192" class="flow-line" stroke="#B45309" stroke-width="2.2" marker-end="url(#a-amber)"/>
+  <circle cx="640" cy="268" r="11" fill="#B45309"/>
+  <text x="640" y="268" class="badge-num">6</text>
+  <text x="655" y="273" class="body-sm" style="font-weight:600;fill:#B45309">SMTP 587 · STARTTLS (password resets + daily reminders)</text>
+
+  <!-- Flow 7: Gmail -> student inbox -->
+  <line x1="900" y1="150" x2="930" y2="150" class="flow-line" stroke="#B45309" marker-end="url(#a-amber)"/>
+  <circle cx="915" cy="150" r="10" fill="#B45309"/>
+  <text x="915" y="150" class="flow-num" style="font-size:10px">7</text>
+
+  <!-- Flow 8: EC2 <-> IAM (IMDSv2 / instance profile) -->
+  <path d="M 1060 560 H 1150 V 390 H 1180" class="flow-line" stroke="#7C3AED" marker-start="url(#a-violet)" marker-end="url(#a-violet)"/>
+  <circle cx="1150" cy="440" r="11" fill="#7C3AED"/>
+  <text x="1150" y="440" class="badge-num">8</text>
+
+  <!-- Optional OAuth path -->
+  <path d="M 420 650 V 480 H 1735 V 192" class="flow-line" stroke="#94A3B8" stroke-width="1.8" stroke-dasharray="6 5" marker-end="url(#a-grey)"/>
+  <text x="1480" y="500" class="tiny" text-anchor="middle" style="fill:#64748B">OAuth 2.0 / OIDC (optional) · HTTPS 443</text>
+
+  <!-- ===================== LEGEND ===================== -->
+  <rect x="30" y="1350" width="1740" height="242" rx="14" fill="#FFFFFF" stroke="#D9E2EC" stroke-width="1.4" filter="url(#shadow-sm)"/>
+  <text x="54" y="1382" class="legend-title">Data flows &amp; trust boundaries</text>
+  <text x="1746" y="1382" class="meta" text-anchor="end">Numbers on the diagram match the rows below</text>
+
+  <!-- Left column: flows 1-5 -->
+  <circle cx="68" cy="1408" r="10" fill="#1D4ED8"/>
+  <text x="68" y="1408" class="flow-num">1</text>
+  <text x="88" y="1412" class="flow-text">HTTPS 443: browser resolves studyhubs.duckdns.org → DuckDNS → 44.196.208.78 (Elastic IP) → Nginx; HTTP :80 redirects to HTTPS.</text>
+
+  <circle cx="68" cy="1434" r="10" fill="#0F766E"/>
+  <text x="68" y="1434" class="flow-num">2</text>
+  <text x="88" y="1438" class="flow-text">Nginx terminates TLS and reverse-proxies to Gunicorn in studyhub-app-1 at 127.0.0.1:8000; X-Forwarded-* trusted via ProxyFix.</text>
+
+  <circle cx="68" cy="1460" r="10" fill="#6D28D9"/>
+  <text x="68" y="1460" class="flow-num">3</text>
+  <text x="88" y="1464" class="flow-text">Flask ↔ PostgreSQL 16 over the internal Docker network on :5432 — the database port is never published to the host or subnet.</text>
+
+  <circle cx="68" cy="1486" r="10" fill="#15803D"/>
+  <text x="68" y="1486" class="flow-num">4</text>
+  <text x="88" y="1490" class="flow-text">App → S3 API over HTTPS 443 (SigV4 with temporary role credentials): PutObject / GetObject / DeleteObject / ListBucket.</text>
+
+  <circle cx="68" cy="1512" r="10" fill="#15803D"/>
+  <text x="68" y="1512" class="flow-num">5</text>
+  <text x="88" y="1516" class="flow-text">After an ownership check the app returns a presigned GET URL (≤ 300 s); the browser downloads directly from the private bucket.</text>
+
+  <!-- Right column: flows 6-10 -->
+  <circle cx="936" cy="1408" r="10" fill="#B45309"/>
+  <text x="936" y="1408" class="flow-num">6</text>
+  <text x="956" y="1412" class="flow-text">App → Gmail SMTP smtp.gmail.com:587 (STARTTLS) for password-reset links and the daily deadline digest.</text>
+
+  <circle cx="936" cy="1434" r="10" fill="#B45309"/>
+  <text x="936" y="1434" class="flow-num">7</text>
+  <text x="956" y="1438" class="flow-text">Gmail delivers to the student inbox; one digest per student, transient SMTP failures retried, auth errors final.</text>
+
+  <circle cx="936" cy="1460" r="10" fill="#7C3AED"/>
+  <text x="936" y="1460" class="flow-num">8</text>
+  <text x="956" y="1464" class="flow-text">EC2 → IMDSv2 (169.254.169.254) issues STS credentials for StudyHub-EC2-Role; its policy grants the S3 actions — no access keys.</text>
+
+  <circle cx="936" cy="1486" r="10" fill="#475569"/>
+  <text x="936" y="1486" class="flow-num">9</text>
+  <text x="956" y="1490" class="flow-text">systemd timer (daily 08:00) runs flask notify-due-tasks in the app; task_reminders UNIQUE(task_id, due_date) prevents repeats.</text>
+
+  <circle cx="936" cy="1512" r="10" fill="#15803D"/>
+  <text x="936" y="1512" class="flow-num">10</text>
+  <text x="956" y="1516" class="flow-text">EBS volume attached at /dev/nvme1n1 and mounted at /mnt/studyhub-data — PostgreSQL data survives container rebuilds.</text>
+
+  <line x1="54" y1="1534" x2="1746" y2="1534" stroke="#E4ECF3" stroke-width="1"/>
+  <text x="54" y="1554" class="note">Trust boundaries — VPC &amp; public subnet (network) · Security Group (stateful firewall) · Docker bridge network (app ↔ db) · IAM role + S3 bucket protection (AWS API) · TLS at Nginx.</text>
+  <text x="54" y="1574" class="note">Dashed green = presigned browser download · dashed grey = optional OAuth redirect flow · outbound S3, SMTP and OAuth traffic leaves via the Internet Gateway.</text>
+</svg>
