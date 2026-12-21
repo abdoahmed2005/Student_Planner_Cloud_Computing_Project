@@ -1,0 +1,11 @@
+{% extends "auth_base.html" %}
+{% block title %}Method not allowed{% endblock %}
+{% block content %}
+<div class="auth-card error-card">
+  <span class="error-code">405</span>
+  <h1>That action needs a button, not a link</h1>
+  <p>This address only accepts a submitted form. Opening it directly, reloading an old confirmation page, or using a stale bookmark will show this message.</p>
+  <p>Go back to the app and use the button for the action you wanted — for example <strong>Log out</strong>, <strong>Delete</strong> or <strong>Save</strong>.</p>
+  <a class="btn btn-primary" href="{{ url_for('dashboard.index') }}"><i class="bi bi-arrow-left"></i> Back to dashboard</a>
+</div>
+{% endblock %}

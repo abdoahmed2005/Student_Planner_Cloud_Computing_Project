@@ -1,0 +1,423 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1800 1585" width="1800" height="1585" role="img" aria-labelledby="d-title d-desc">
+  <title id="d-title">StudyHub — Docker Runtime Architecture</title>
+  <desc id="d-desc">Production Docker Compose stack on the EC2 instance: host Nginx proxies to the app container published on 127.0.0.1:8000; the app talks to PostgreSQL over a private bridge network appnet; PostgreSQL data is a bind mount on the EBS volume. External services are S3, Gmail SMTP and OAuth. A local development variant runs Flask on the host against the same database container published on 127.0.0.1:5433.</desc>
+
+  <defs>
+    <filter id="shadow" x="-10%" y="-10%" width="120%" height="130%">
+      <feDropShadow dx="0" dy="2" stdDeviation="3" flood-color="#0B2545" flood-opacity="0.10"/>
+    </filter>
+    <marker id="a-blue" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0,0 L10,5 L0,10 z" fill="#1D4ED8"/>
+    </marker>
+    <marker id="a-teal" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0,0 L10,5 L0,10 z" fill="#0F766E"/>
+    </marker>
+    <marker id="a-amber" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0,0 L10,5 L0,10 z" fill="#B45309"/>
+    </marker>
+    <marker id="a-slate" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0,0 L10,5 L0,10 z" fill="#475569"/>
+    </marker>
+    <marker id="a-green" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0,0 L10,5 L0,10 z" fill="#15803D"/>
+    </marker>
+    <marker id="a-purple" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0,0 L10,5 L0,10 z" fill="#6D28D9"/>
+    </marker>
+  </defs>
+
+  <style>
+    text { font-family: 'Segoe UI', 'Helvetica Neue', Arial, sans-serif; fill: #1F2933; }
+    .h1 { font-size: 28px; font-weight: 700; fill: #0B2545; }
+    .subtitle { font-size: 13.5px; fill: #486581; }
+    .meta { font-size: 12px; fill: #486581; }
+    .host-label { font-size: 13px; font-weight: 700; fill: #334155; }
+    .engine-label { font-size: 13px; font-weight: 700; fill: #1E3A8A; }
+    .net-title { font-size: 13.5px; font-weight: 700; fill: #0F766E; }
+    .box-title { font-size: 15px; font-weight: 700; fill: #102A43; }
+    .box-title-sm { font-size: 13.5px; font-weight: 700; fill: #102A43; }
+    .card-title { font-size: 13px; font-weight: 700; fill: #FFFFFF; }
+    .card-tag { font-size: 10.5px; fill: #DBEAFE; }
+    .card-tag-teal { font-size: 10.5px; fill: #CCFBF1; }
+    .body { font-size: 11.5px; fill: #334E68; }
+    .body-sm { font-size: 11px; fill: #334E68; }
+    .lbl { font-weight: 600; fill: #486581; }
+    .tiny { font-size: 10.5px; fill: #486581; }
+    .tiny-strong { font-size: 10.5px; font-weight: 600; fill: #334E68; }
+    .mono { font-family: 'Cascadia Mono', 'Consolas', 'Courier New', monospace; }
+    .badge-num { font-size: 11.5px; font-weight: 700; fill: #FFFFFF; text-anchor: middle; dominant-baseline: central; }
+    .flow-text { font-size: 11.5px; fill: #243B53; }
+    .legend-title { font-size: 13.5px; font-weight: 700; fill: #0B2545; }
+    .panel-title { font-size: 16px; font-weight: 700; fill: #0B2545; }
+    .section-label { font-size: 12px; font-weight: 700; fill: #486581; }
+    .th { font-size: 11px; font-weight: 700; fill: #102A43; }
+    .flow-line { fill: none; stroke-width: 2.2; stroke-linejoin: round; stroke-linecap: round; }
+  </style>
+
+  <!-- Canvas -->
+  <rect x="0" y="0" width="1800" height="1585" fill="#F4F7FB"/>
+
+  <!-- Title block -->
+  <text x="40" y="38" class="h1">StudyHub — Docker Runtime Architecture</text>
+  <text x="40" y="62" class="subtitle">Production Compose stack on EC2: host Nginx → 127.0.0.1:8000 → Flask app ↔ PostgreSQL 16 on a private bridge · EBS-backed PGDATA · local dev variant below</text>
+  <text x="1760" y="38" class="meta" text-anchor="end">Docker Engine on Amazon Linux 2023 · Compose project studyhub</text>
+  <text x="1760" y="58" class="meta" text-anchor="end">Live: https://studyhubs.duckdns.org · numbered badges match the flow legend</text>
+
+  <!-- ===================== TOP ROW ===================== -->
+  <!-- Students -->
+  <rect x="40" y="85" width="260" height="120" rx="12" fill="#FFFFFF" stroke="#CBD5E1" stroke-width="1.4" filter="url(#shadow)"/>
+  <rect x="40" y="97" width="4" height="96" rx="2" fill="#1D4ED8"/>
+  <text x="62" y="115" class="box-title">Students · web browser</text>
+  <text x="62" y="140" class="body">HTTPS :443 · studyhubs.duckdns.org</text>
+  <text x="62" y="159" class="body">Pages, uploads, presigned S3 downloads</text>
+  <text x="62" y="178" class="tiny">DuckDNS → Elastic IP 44.196.208.78</text>
+
+  <!-- Admin -->
+  <rect x="315" y="85" width="255" height="120" rx="12" fill="#FFFFFF" stroke="#CBD5E1" stroke-width="1.4" filter="url(#shadow)"/>
+  <rect x="315" y="97" width="4" height="96" rx="2" fill="#475569"/>
+  <text x="337" y="115" class="box-title-sm">Admin workstation</text>
+  <text x="337" y="140" class="body">SSH :22 (admin IP/CIDR only)</text>
+  <text x="337" y="159" class="body">scp bundle · docker compose · aws cli</text>
+  <text x="337" y="178" class="tiny">deploy tar → /opt/studyhub</text>
+
+  <!-- External dependencies -->
+  <rect x="600" y="85" width="470" height="120" rx="12" fill="#FFFBEB" stroke="#E8C27A" stroke-width="1.4" filter="url(#shadow)"/>
+  <rect x="600" y="97" width="4" height="96" rx="2" fill="#B45309"/>
+  <text x="622" y="115" class="box-title-sm">External dependencies (called by the app container)</text>
+  <text x="622" y="140" class="body">Amazon S3 · bucket studyhub-materials-1 (SigV4, presigned URLs)</text>
+  <text x="622" y="159" class="body">Gmail SMTP smtp.gmail.com:587 STARTTLS · OAuth/OIDC (optional)</text>
+  <text x="622" y="178" class="tiny">Role credentials for S3 via IMDSv2 → STS · egress through Internet Gateway + Elastic IP</text>
+
+  <!-- Legend -->
+  <rect x="1290" y="85" width="470" height="120" rx="12" fill="#FFFFFF" stroke="#CBD5E1" stroke-width="1.4" filter="url(#shadow)"/>
+  <text x="1312" y="108" class="legend-title">How to read this diagram</text>
+  <rect x="1312" y="123" width="14" height="11" rx="2" fill="#1D4ED8"/>
+  <text x="1334" y="133" class="body-sm">Container (app)</text>
+  <rect x="1312" y="140" width="14" height="11" rx="2" fill="#0F766E"/>
+  <text x="1334" y="150" class="body-sm">Container (db) / appnet</text>
+  <rect x="1312" y="157" width="14" height="11" rx="2" fill="#B45309"/>
+  <text x="1334" y="167" class="body-sm">Persistent storage</text>
+  <rect x="1312" y="174" width="14" height="11" rx="2" fill="#475569"/>
+  <text x="1334" y="184" class="body-sm">Host process / host file</text>
+  <line x1="1530" y1="128" x2="1562" y2="128" stroke="#1D4ED8" stroke-width="2" marker-end="url(#a-blue)"/>
+  <text x="1572" y="133" class="body-sm">flow direction</text>
+  <line x1="1530" y1="145" x2="1562" y2="145" stroke="#475569" stroke-width="2" stroke-dasharray="5 4" marker-end="url(#a-slate)"/>
+  <text x="1572" y="150" class="body-sm">fallback / optional</text>
+  <circle cx="1541" cy="163" r="9" fill="#1D4ED8"/>
+  <text x="1541" y="163" class="badge-num" style="font-size:10px">1</text>
+  <text x="1558" y="167" class="body-sm">flow number (legend below)</text>
+  <rect x="1530" y="174" width="14" height="11" rx="2" fill="#FFFFFF" stroke="#94A3B8"/>
+  <text x="1552" y="184" class="body-sm">external / workstation</text>
+
+  <!-- ===================== EC2 HOST ===================== -->
+  <rect x="30" y="235" width="1740" height="820" rx="16" fill="#F8FAFC" stroke="#475569" stroke-width="2"/>
+  <text x="1745" y="266" class="host-label" text-anchor="end">EC2 instance · Amazon Linux 2023 · Elastic IP 44.196.208.78</text>
+
+  <!-- Host column: Nginx -->
+  <g filter="url(#shadow)">
+    <rect x="55" y="285" width="260" height="150" rx="12" fill="#FFFFFF" stroke="#64748B" stroke-width="1.5"/>
+    <path d="M55,297 a12,12 0 0 1 12,-12 h236 a12,12 0 0 1 12,12 v20 h-260 z" fill="#334155"/>
+    <text x="73" y="313" class="card-title">nginx.service (host)</text>
+    <text x="73" y="338" class="body-sm">Listen :80 → 301 https://</text>
+    <text x="73" y="357" class="body-sm">Listen :443 · TLS 1.2 / 1.3</text>
+    <text x="73" y="376" class="body-sm">Let's Encrypt cert · certbot renew</text>
+    <text x="73" y="395" class="body-sm">proxy_pass 127.0.0.1:8000</text>
+    <text x="73" y="414" class="body-sm">X-Forwarded-For / -Proto / -Host</text>
+  </g>
+
+  <!-- Host column: systemd -->
+  <g filter="url(#shadow)">
+    <rect x="55" y="455" width="260" height="180" rx="12" fill="#FFFFFF" stroke="#64748B" stroke-width="1.5"/>
+    <path d="M55,467 a12,12 0 0 1 12,-12 h236 a12,12 0 0 1 12,12 v20 h-260 z" fill="#334155"/>
+    <text x="73" y="483" class="card-title">systemd units</text>
+    <text x="73" y="510" class="body-sm">studyhub.service · oneshot</text>
+    <text x="73" y="529" class="body-sm mono" style="font-size:10.5px">  compose up -d --remove-orphans</text>
+    <text x="73" y="548" class="body-sm">  Requires=docker.service · boot</text>
+    <text x="73" y="567" class="body-sm">studyhub-reminders.timer · 08:00</text>
+    <text x="73" y="586" class="body-sm mono" style="font-size:10.5px">  exec app flask notify-due-tasks</text>
+    <text x="73" y="605" class="body-sm">  Persistent=true · delay ≤ 300 s</text>
+  </g>
+
+  <!-- Host column: host filesystem -->
+  <g filter="url(#shadow)">
+    <rect x="55" y="655" width="260" height="195" rx="12" fill="#FFFFFF" stroke="#64748B" stroke-width="1.5"/>
+    <path d="M55,667 a12,12 0 0 1 12,-12 h236 a12,12 0 0 1 12,12 v20 h-260 z" fill="#334155"/>
+    <text x="73" y="683" class="card-title">Host filesystem · /opt/studyhub</text>
+    <text x="73" y="710" class="body-sm">.env · Compose vars + env_file → app</text>
+    <text x="73" y="730" class="body-sm">compose.yaml · base services + volume</text>
+    <text x="73" y="750" class="body-sm">deploy/compose.prod.yaml · override</text>
+    <text x="73" y="770" class="body-sm">  (127.0.0.1 bind, log limits, harden)</text>
+    <text x="73" y="790" class="body-sm">app/ · requirements.txt · entrypoint</text>
+    <text x="73" y="810" class="body-sm">Dockerfile · docker-entrypoint.sh</text>
+    <text x="73" y="832" class="tiny">/etc/letsencrypt · Nginx site config</text>
+  </g>
+
+  <!-- Host column: backup script -->
+  <g filter="url(#shadow)">
+    <rect x="55" y="870" width="260" height="150" rx="12" fill="#FFFFFF" stroke="#D9A441" stroke-width="1.5"/>
+    <path d="M55,882 a12,12 0 0 1 12,-12 h236 a12,12 0 0 1 12,12 v20 h-260 z" fill="#B45309"/>
+    <text x="73" y="898" class="card-title">scripts/backup-db.sh (host)</text>
+    <text x="73" y="925" class="body-sm mono" style="font-size:10.5px">compose exec -T db pg_dump -Fc</text>
+    <text x="73" y="945" class="body-sm">→ gzip → /var/backups/studyhub/</text>
+    <text x="73" y="965" class="body-sm">retention 14 days (find -mtime)</text>
+    <text x="73" y="985" class="tiny">optional aws s3 cp to BACKUP_S3_URI</text>
+    <text x="73" y="1003" class="tiny">restore drill → scratch database</text>
+  </g>
+
+  <!-- ===================== DOCKER ENGINE ===================== -->
+  <rect x="360" y="285" width="1385" height="735" rx="14" fill="#F5F8FF" stroke="#1D4ED8" stroke-width="2"/>
+  <text x="380" y="312" class="engine-label">Docker Engine · Compose project studyhub · user-defined bridge network</text>
+
+  <!-- app container -->
+  <g filter="url(#shadow)">
+    <rect x="450" y="330" width="380" height="300" rx="12" fill="#FFFFFF" stroke="#1D4ED8" stroke-width="1.6"/>
+    <path d="M450,342 a12,12 0 0 1 12,-12 h356 a12,12 0 0 1 12,12 v20 h-380 z" fill="#1D4ED8"/>
+    <text x="468" y="358" class="card-title">studyhub-app-1</text>
+    <text x="814" y="358" class="card-tag" text-anchor="end">service: app</text>
+    <text x="470" y="382" class="body"><tspan class="lbl">Image</tspan><tspan x="566">studyhub-app · python:3.12-slim</tspan></text>
+    <text x="470" y="402" class="body"><tspan class="lbl">User</tspan><tspan x="566">app (non-root, created in image)</tspan></text>
+    <text x="470" y="422" class="body"><tspan class="lbl">Entry</tspan><tspan x="566">wait for DB → flask init-db → exec</tspan></text>
+    <text x="470" y="442" class="body"><tspan class="lbl">Server</tspan><tspan x="566">gunicorn --workers 2 → Flask 3</tspan></text>
+    <text x="470" y="462" class="body"><tspan class="lbl">Listen</tspan><tspan x="566">0.0.0.0:8000 (inside container)</tspan></text>
+    <text x="470" y="482" class="body"><tspan class="lbl">Health</tspan><tspan x="566">GET /healthz every 15 s</tspan></text>
+    <text x="470" y="502" class="body"><tspan class="lbl">Env</tspan><tspan x="566">env_file .env + DATABASE_URL</tspan></text>
+    <text x="470" y="522" class="body"><tspan class="lbl">DB URL</tspan><tspan x="566">db:5432/studyhub (psycopg 3)</tspan></text>
+    <text x="470" y="542" class="body"><tspan class="lbl">Port</tspan><tspan x="566">8000 → host 127.0.0.1:8000</tspan></text>
+    <text x="470" y="562" class="body"><tspan class="lbl">Restart</tspan><tspan x="566">unless-stopped</tspan></text>
+    <text x="470" y="596" class="tiny">depends_on: db (condition: service_healthy)</text>
+    <text x="470" y="614" class="tiny">no-new-privileges · JSON logs 10 MB × 5 · deploy override</text>
+  </g>
+
+  <!-- db container -->
+  <g filter="url(#shadow)">
+    <rect x="1040" y="330" width="380" height="300" rx="12" fill="#FFFFFF" stroke="#0F766E" stroke-width="1.6"/>
+    <path d="M1040,342 a12,12 0 0 1 12,-12 h356 a12,12 0 0 1 12,12 v20 h-380 z" fill="#0F766E"/>
+    <text x="1058" y="358" class="card-title">studyhub-db-1</text>
+    <text x="1404" y="358" class="card-tag-teal" text-anchor="end">service: db</text>
+    <text x="1060" y="382" class="body"><tspan class="lbl">Image</tspan><tspan x="1150">postgres:16-alpine</tspan></text>
+    <text x="1060" y="402" class="body"><tspan class="lbl">User</tspan><tspan x="1150">POSTGRES_USER=studyhub</tspan></text>
+    <text x="1060" y="422" class="body"><tspan class="lbl">DB</tspan><tspan x="1150">POSTGRES_DB=studyhub</tspan></text>
+    <text x="1060" y="442" class="body"><tspan class="lbl">PGDATA</tspan><tspan x="1150">/var/lib/postgresql/data/pgdata</tspan></text>
+    <text x="1060" y="462" class="body"><tspan class="lbl">Health</tspan><tspan x="1150">pg_isready -U studyhub · 5 s</tspan></text>
+    <text x="1060" y="482" class="body"><tspan class="lbl">Ports</tspan><tspan x="1150">none published (5432 internal)</tspan></text>
+    <text x="1060" y="502" class="body"><tspan class="lbl">Mount</tspan><tspan x="1150">${POSTGRES_DATA_PATH} volume</tspan></text>
+    <text x="1060" y="522" class="body"><tspan class="lbl">Logs</tspan><tspan x="1150">json-file · 10 MB × 5 files</tspan></text>
+    <text x="1060" y="542" class="body"><tspan class="lbl">Restart</tspan><tspan x="1150">unless-stopped</tspan></text>
+    <text x="1060" y="596" class="tiny">real data: users · courses · tasks · materials · reminders</text>
+    <text x="1060" y="614" class="tiny">backed up by scripts/backup-db.sh on the host</text>
+  </g>
+
+  <!-- Runtime policies -->
+  <g filter="url(#shadow)">
+    <rect x="1475" y="330" width="250" height="190" rx="12" fill="#FFFFFF" stroke="#94A3B8" stroke-width="1.5"/>
+    <path d="M1475,342 a12,12 0 0 1 12,-12 h226 a12,12 0 0 1 12,12 v20 h-250 z" fill="#475569"/>
+    <text x="1493" y="358" class="card-title">Runtime policies</text>
+    <text x="1493" y="386" class="body-sm">depends_on: db healthy → app</text>
+    <text x="1493" y="407" class="body-sm">restart: unless-stopped (both)</text>
+    <text x="1493" y="428" class="body-sm">db healthcheck: pg_isready · 5 s</text>
+    <text x="1493" y="449" class="body-sm">app healthcheck: /healthz · 15 s</text>
+    <text x="1493" y="470" class="body-sm">logs: json-file · 10 MB × 5 files</text>
+    <text x="1493" y="491" class="body-sm">security_opt: no-new-privileges</text>
+    <text x="1493" y="510" class="tiny">compose.yaml + deploy/compose.prod.yaml</text>
+  </g>
+
+  <!-- Image build -->
+  <g filter="url(#shadow)">
+    <rect x="1475" y="540" width="250" height="180" rx="12" fill="#FFFFFF" stroke="#8B5CF6" stroke-width="1.5"/>
+    <path d="M1475,552 a12,12 0 0 1 12,-12 h226 a12,12 0 0 1 12,12 v20 h-250 z" fill="#6D28D9"/>
+    <text x="1493" y="568" class="card-title">Image build · studyhub-app</text>
+    <text x="1493" y="596" class="body-sm">Dockerfile · FROM python:3.12-slim</text>
+    <text x="1493" y="616" class="body-sm">pip install -r requirements.txt</text>
+    <text x="1493" y="636" class="body-sm">COPY . . · USER app (non-root)</text>
+    <text x="1493" y="656" class="body-sm">ENTRYPOINT docker-entrypoint.sh</text>
+    <text x="1493" y="676" class="body-sm">EXPOSE 8000 · HEALTHCHECK /healthz</text>
+    <text x="1493" y="696" class="body-sm mono" style="font-size:10.5px">docker compose up -d --build</text>
+  </g>
+
+  <!-- Isolation and secrets -->
+  <g filter="url(#shadow)">
+    <rect x="1475" y="740" width="250" height="260" rx="12" fill="#FFFFFF" stroke="#94A3B8" stroke-width="1.5"/>
+    <path d="M1475,752 a12,12 0 0 1 12,-12 h226 a12,12 0 0 1 12,12 v20 h-250 z" fill="#334155"/>
+    <text x="1493" y="768" class="card-title">Isolation, secrets &amp; hardening</text>
+    <text x="1493" y="796" class="body-sm">Nginx is the only public listener</text>
+    <text x="1493" y="817" class="body-sm">app published on 127.0.0.1 only</text>
+    <text x="1493" y="838" class="body-sm">db 5432 never published to host</text>
+    <text x="1493" y="859" class="body-sm">app runs as non-root USER app</text>
+    <text x="1493" y="880" class="body-sm">no privileged · no docker.sock mount</text>
+    <text x="1493" y="901" class="body-sm">.env injected via env_file at runtime</text>
+    <text x="1493" y="922" class="body-sm">.dockerignore keeps .env, *.pem, tests</text>
+    <text x="1493" y="943" class="body-sm">out of the image and build context</text>
+    <text x="1493" y="964" class="body-sm">TLS private keys stay on the host</text>
+    <text x="1493" y="984" class="tiny">local images only · no registry push</text>
+  </g>
+
+  <!-- Bridge network bar -->
+  <rect x="450" y="655" width="970" height="100" rx="12" fill="#ECFDF5" stroke="#0F766E" stroke-width="1.6"/>
+  <text x="470" y="684" class="net-title">appnet — user-defined bridge network (studyhub_appnet)</text>
+  <text x="470" y="707" class="body-sm">Embedded DNS: app connects to db:5432 by service name. db has no published ports; both containers attach to appnet.</text>
+  <text x="470" y="726" class="body-sm">Outbound from app (S3, Gmail SMTP:587, OAuth, IMDSv2) uses the EC2 host network, Internet Gateway and Elastic IP.</text>
+  <text x="470" y="744" class="tiny">Only published port: 127.0.0.1:8000 (prod override) · Nginx on the host is the only public listener (80/443).</text>
+
+  <!-- EBS bind mount -->
+  <g filter="url(#shadow)">
+    <rect x="1040" y="775" width="380" height="225" rx="12" fill="#FFFBEB" stroke="#D9A441" stroke-width="1.5"/>
+    <path d="M1040,787 a12,12 0 0 1 12,-12 h356 a12,12 0 0 1 12,12 v20 h-380 z" fill="#B45309"/>
+    <text x="1058" y="803" class="card-title">Persistent data — EBS bind mount (production)</text>
+    <text x="1060" y="836" class="body"><tspan class="lbl">Host path</tspan><tspan x="1160">/mnt/studyhub-data/postgres</tspan></text>
+    <text x="1060" y="862" class="body"><tspan class="lbl">Container</tspan><tspan x="1160">/var/lib/postgresql/data/pgdata</tspan></text>
+    <text x="1060" y="888" class="body"><tspan class="lbl">Volume</tspan><tspan x="1160">30 GB EBS · ext4 · us-east-1a</tspan></text>
+    <text x="1060" y="914" class="body"><tspan class="lbl">Owner</tspan><tspan x="1160">uid 70:70 (postgres in image)</tspan></text>
+    <text x="1060" y="942" class="tiny mono" style="font-size:10px">${POSTGRES_DATA_PATH}:/var/lib/postgresql/data/pgdata</text>
+    <text x="1060" y="968" class="tiny">Survives stop/start, redeploys and compose down/up</text>
+  </g>
+
+  <!-- Named volume -->
+  <g filter="url(#shadow)">
+    <rect x="450" y="775" width="560" height="225" rx="12" fill="#FFFFFF" stroke="#94A3B8" stroke-width="1.5"/>
+    <path d="M450,787 a12,12 0 0 1 12,-12 h536 a12,12 0 0 1 12,12 v20 h-560 z" fill="#64748B"/>
+    <text x="468" y="803" class="card-title">Named volume — local / default</text>
+    <text x="470" y="835" class="body">Volume studyhub_pgdata stored under /var/lib/docker/volumes on the root disk.</text>
+    <text x="470" y="858" class="body mono" style="font-size:10.5px">compose.yaml: ${POSTGRES_DATA_PATH:-pgdata}:/var/lib/postgresql/data/pgdata</text>
+    <text x="470" y="881" class="body">Default when POSTGRES_DATA_PATH is unset (local development).</text>
+    <text x="470" y="904" class="body">Production pins POSTGRES_DATA_PATH=/mnt/studyhub-data/postgres → EBS box (right).</text>
+    <text x="470" y="927" class="body">docker compose down -v deletes the volume and its data — never used in production.</text>
+    <text x="470" y="950" class="body">Restore drill touches only the scratch database studyhub_restore_test.</text>
+    <text x="470" y="978" class="tiny">PostgreSQL files live in the volume, not inside the container layer.</text>
+  </g>
+
+  <!-- ===================== FLOWS ===================== -->
+  <!-- 1: Students -> Nginx -->
+  <line x1="170" y1="205" x2="170" y2="283" stroke="#1D4ED8" stroke-width="2.2" marker-end="url(#a-blue)"/>
+  <circle cx="170" cy="245" r="11" fill="#1D4ED8"/><text x="170" y="245" class="badge-num">1</text>
+  <text x="182" y="222" class="tiny-strong" style="fill:#1D4ED8">HTTPS :443</text>
+  <!-- Admin SSH -->
+  <line x1="442" y1="205" x2="442" y2="233" stroke="#475569" stroke-width="2" marker-end="url(#a-slate)"/>
+  <text x="452" y="224" class="tiny-strong">SSH :22</text>
+  <!-- 5: app <-> external -->
+  <line x1="835" y1="328" x2="835" y2="207" stroke="#B45309" stroke-width="2.2" marker-start="url(#a-amber)" marker-end="url(#a-amber)"/>
+  <circle cx="835" cy="255" r="11" fill="#B45309"/><text x="835" y="255" class="badge-num">5</text>
+  <text x="854" y="250" class="tiny-strong" style="fill:#92400E">S3 · Gmail SMTP · OAuth</text>
+  <text x="854" y="265" class="tiny">IMDSv2 → STS role credentials</text>
+  <!-- 2: Nginx -> app -->
+  <line x1="315" y1="360" x2="448" y2="360" stroke="#1D4ED8" stroke-width="2.2" marker-end="url(#a-blue)"/>
+  <circle cx="337" cy="360" r="11" fill="#1D4ED8"/><text x="337" y="360" class="badge-num">2</text>
+  <text x="366" y="348" class="tiny-strong" style="fill:#1D4ED8">127.0.0.1:8000</text>
+  <text x="366" y="376" class="tiny">published port</text>
+  <!-- 3: app <-> db -->
+  <line x1="830" y1="470" x2="1038" y2="470" stroke="#0F766E" stroke-width="2.2" marker-start="url(#a-teal)" marker-end="url(#a-teal)"/>
+  <circle cx="935" cy="470" r="11" fill="#0F766E"/><text x="935" y="470" class="badge-num">3</text>
+  <text x="935" y="446" class="tiny-strong" text-anchor="middle" style="fill:#0F766E">appnet · db:5432</text>
+  <text x="935" y="496" class="tiny" text-anchor="middle">SQLAlchemy 2 + psycopg 3</text>
+  <!-- 4: db -> EBS -->
+  <path d="M1420,580 H1445 V862 H1422" fill="none" stroke="#B45309" stroke-width="2.2" stroke-linejoin="round" marker-end="url(#a-amber)"/>
+  <circle cx="1445" cy="705" r="11" fill="#B45309"/><text x="1445" y="705" class="badge-num">4</text>
+  <!-- fallback named volume -->
+  <line x1="1010" y1="885" x2="1036" y2="885" stroke="#64748B" stroke-width="1.8" stroke-dasharray="5 4" marker-end="url(#a-slate)"/>
+  <!-- 6: systemd -> Docker -->
+  <line x1="315" y1="545" x2="358" y2="545" stroke="#475569" stroke-width="2.2" marker-end="url(#a-slate)"/>
+  <circle cx="337" cy="545" r="11" fill="#475569"/><text x="337" y="545" class="badge-num">6</text>
+  <!-- containers -> appnet -->
+  <line x1="640" y1="630" x2="640" y2="653" stroke="#0F766E" stroke-width="2.2" marker-end="url(#a-teal)"/>
+  <line x1="1230" y1="630" x2="1230" y2="653" stroke="#0F766E" stroke-width="2.2" marker-end="url(#a-teal)"/>
+
+  <!-- ===================== BOTTOM LEFT: FLOWS ===================== -->
+  <rect x="30" y="1075" width="880" height="470" rx="14" fill="#FFFFFF" stroke="#CBD5E1" stroke-width="1.4" filter="url(#shadow)"/>
+  <text x="54" y="1108" class="panel-title">Numbered flows on the diagram</text>
+  <circle cx="68" cy="1136" r="10" fill="#1D4ED8"/><text x="68" y="1136" class="badge-num">1</text>
+  <text x="88" y="1140" class="flow-text">Students → DuckDNS → Elastic IP → Nginx :443 (TLS). HTTP :80 returns 301 to HTTPS.</text>
+  <circle cx="68" cy="1160" r="10" fill="#1D4ED8"/><text x="68" y="1160" class="badge-num">2</text>
+  <text x="88" y="1164" class="flow-text">Nginx proxy_pass → 127.0.0.1:8000 (published) → studyhub-app-1 :8000 → Gunicorn ×2 → Flask 3.</text>
+  <circle cx="68" cy="1184" r="10" fill="#1D4ED8"/><text x="68" y="1184" class="badge-num">3</text>
+  <text x="88" y="1188" class="flow-text">studyhub-app-1 ⇄ studyhub-db-1 over appnet bridge: db:5432 by embedded DNS; never published.</text>
+  <circle cx="68" cy="1208" r="10" fill="#1D4ED8"/><text x="68" y="1208" class="badge-num">4</text>
+  <text x="88" y="1212" class="flow-text">studyhub-db-1 → PGDATA mount: production bind mount /mnt/studyhub-data/postgres (30 GB EBS ext4).</text>
+  <circle cx="68" cy="1232" r="10" fill="#1D4ED8"/><text x="68" y="1232" class="badge-num">5</text>
+  <text x="88" y="1236" class="flow-text">studyhub-app-1 ⇄ S3 / Gmail SMTP / OAuth via EC2 egress; role credentials via IMDSv2 → STS.</text>
+  <circle cx="68" cy="1256" r="10" fill="#1D4ED8"/><text x="68" y="1256" class="badge-num">6</text>
+  <text x="88" y="1260" class="flow-text">systemd → Docker Engine: studyhub.service up -d at boot; 08:00 timer runs flask notify-due-tasks.</text>
+
+  <text x="54" y="1308" class="section-label">Also shown (not numbered)</text>
+  <circle cx="62" cy="1332" r="2.5" fill="#94A3B8"/>
+  <text x="76" y="1336" class="body">Image build: Dockerfile (python:3.12-slim · pip · USER app) → studyhub-app image; compose builds it on the host.</text>
+  <circle cx="62" cy="1358" r="2.5" fill="#94A3B8"/>
+  <text x="76" y="1362" class="body">Entrypoint: wait for PostgreSQL (flask init-db, 15 attempts) → exec gunicorn --workers 2 --bind 0.0.0.0:8000 app:create_app().</text>
+  <circle cx="62" cy="1384" r="2.5" fill="#94A3B8"/>
+  <text x="76" y="1388" class="body">Admin: SSH :22 → /opt/studyhub → extract studyhub-deploy.tar.gz (.env not in the bundle) → docker compose up -d --build.</text>
+  <circle cx="62" cy="1410" r="2.5" fill="#94A3B8"/>
+  <text x="76" y="1414" class="body">Backups: scripts/backup-db.sh → compose exec -T db pg_dump -Fc → gzip → /var/backups/studyhub (14 days, optional S3).</text>
+  <circle cx="62" cy="1436" r="2.5" fill="#94A3B8"/>
+  <text x="76" y="1440" class="body">Data safety: PGDATA on EBS survives compose down/up and redeploys; compose down -v would drop the local named volume.</text>
+  <text x="54" y="1478" class="tiny">Service names app and db are the DNS names on appnet. Compose names containers &lt;project&gt;-&lt;service&gt;-1:</text>
+  <text x="54" y="1496" class="tiny">studyhub-app-1 and studyhub-db-1 in production; cloud_project-db-1 on a workstation checkout.</text>
+
+  <!-- ===================== BOTTOM RIGHT: LOCAL DEV ===================== -->
+  <rect x="940" y="1075" width="830" height="470" rx="14" fill="#FFFFFF" stroke="#CBD5E1" stroke-width="1.4" filter="url(#shadow)"/>
+  <text x="964" y="1108" class="panel-title">Local development stack (workstation)</text>
+
+  <!-- browser -->
+  <rect x="964" y="1128" width="150" height="72" rx="10" fill="#FFFFFF" stroke="#CBD5E1" stroke-width="1.3" filter="url(#shadow)"/>
+  <rect x="964" y="1138" width="4" height="52" rx="2" fill="#1D4ED8"/>
+  <text x="980" y="1150" class="box-title-sm">Browser</text>
+  <text x="980" y="1174" class="body-sm">http://127.0.0.1:8000</text>
+
+  <!-- flask dev server -->
+  <rect x="1150" y="1120" width="260" height="88" rx="10" fill="#FFFFFF" stroke="#15803D" stroke-width="1.5" filter="url(#shadow)"/>
+  <rect x="1150" y="1132" width="4" height="64" rx="2" fill="#15803D"/>
+  <text x="1168" y="1144" class="box-title-sm">Flask dev server (host .venv)</text>
+  <text x="1168" y="1166" class="body-sm">Python 3.12 · --debug auto-reload</text>
+  <text x="1168" y="1186" class="tiny">127.0.0.1:8000 · plain HTTP · no Nginx</text>
+
+  <!-- docker mini -->
+  <rect x="1510" y="1116" width="234" height="96" rx="10" fill="#F5F8FF" stroke="#1D4ED8" stroke-width="1.5" filter="url(#shadow)"/>
+  <text x="1524" y="1136" class="body-sm" style="font-weight:700;fill:#1E3A8A">Docker Engine (host)</text>
+  <text x="1524" y="1155" class="body-sm">cloud_project-db-1</text>
+  <text x="1524" y="1173" class="tiny">postgres:16-alpine · 127.0.0.1:5433</text>
+  <text x="1524" y="1190" class="tiny">volume studyhub_pgdata (named)</text>
+
+  <line x1="1114" y1="1164" x2="1148" y2="1164" stroke="#1D4ED8" stroke-width="2" marker-end="url(#a-blue)"/>
+  <text x="1131" y="1156" class="tiny" text-anchor="middle">HTTP</text>
+  <line x1="1410" y1="1164" x2="1508" y2="1164" stroke="#0F766E" stroke-width="2" marker-end="url(#a-teal)"/>
+  <text x="1459" y="1152" class="tiny-strong" text-anchor="middle" style="fill:#0F766E">127.0.0.1:5433</text>
+  <text x="1459" y="1180" class="tiny" text-anchor="middle">published port</text>
+
+  <!-- comparison table -->
+  <text x="964" y="1258" class="section-label">Production vs local</text>
+  <rect x="964" y="1268" width="806" height="26" fill="#EEF2F7"/>
+  <text x="976" y="1285" class="th">Aspect</text>
+  <text x="1116" y="1285" class="th">Production EC2 + Compose</text>
+  <text x="1449" y="1285" class="th">Local workstation</text>
+  <rect x="964" y="1294" width="806" height="26" fill="#FFFFFF"/>
+  <rect x="964" y="1320" width="806" height="26" fill="#F8FAFC"/>
+  <rect x="964" y="1346" width="806" height="26" fill="#FFFFFF"/>
+  <rect x="964" y="1372" width="806" height="26" fill="#F8FAFC"/>
+  <rect x="964" y="1398" width="806" height="26" fill="#FFFFFF"/>
+  <rect x="964" y="1424" width="806" height="26" fill="#F8FAFC"/>
+  <g class="body-sm">
+    <text x="976" y="1311">Web server</text><text x="1116" y="1311">Nginx :443 → 127.0.0.1:8000</text><text x="1449" y="1311">Flask debug server :8000</text>
+    <text x="976" y="1337">App runtime</text><text x="1116" y="1337">studyhub-app-1 · Gunicorn ×2</text><text x="1449" y="1337">.venv python · reloader</text>
+    <text x="976" y="1363">Database</text><text x="1116" y="1363">db:5432 on appnet (internal)</text><text x="1449" y="1363">published 127.0.0.1:5433</text>
+    <text x="976" y="1389">Data files</text><text x="1116" y="1389">/mnt/studyhub-data/postgres (EBS)</text><text x="1449" y="1389">named volume pgdata</text>
+    <text x="976" y="1415">Compose files</text><text x="1116" y="1415">compose.yaml + deploy/compose.prod.yaml</text><text x="1449" y="1415">compose.yaml + compose.test.yaml</text>
+    <text x="976" y="1441">TLS / headers</text><text x="1116" y="1441">Let's Encrypt · HSTS · Secure cookie</text><text x="1449" y="1441">plain HTTP · HSTS off · Secure off</text>
+  </g>
+  <g fill="none" stroke="#CBD5E1" stroke-width="1">
+    <rect x="964" y="1268" width="806" height="182"/>
+    <line x1="1104" y1="1268" x2="1104" y2="1450"/>
+    <line x1="1437" y1="1268" x2="1437" y2="1450"/>
+    <line x1="964" y1="1294" x2="1770" y2="1294"/>
+    <line x1="964" y1="1320" x2="1770" y2="1320"/>
+    <line x1="964" y1="1346" x2="1770" y2="1346"/>
+    <line x1="964" y1="1372" x2="1770" y2="1372"/>
+    <line x1="964" y1="1398" x2="1770" y2="1398"/>
+    <line x1="964" y1="1424" x2="1770" y2="1424"/>
+  </g>
+  <text x="964" y="1476" class="tiny">pytest (82 tests) runs against the same compose.test.yaml PostgreSQL container; S3 calls are mocked.</text>
+  <text x="964" y="1494" class="tiny">Same image and schema; the differences are configuration and the web front end.</text>
+  <text x="964" y="1512" class="tiny">Local .env: DATABASE_URL → 127.0.0.1:5433 · SESSION_COOKIE_SECURE=0 · APP_BASE_URL=http://127.0.0.1:8000.</text>
+
+  <!-- Footer -->
+  <line x1="30" y1="1560" x2="1770" y2="1560" stroke="#CBD5E1" stroke-width="1"/>
+  <text x="30" y="1576" class="tiny">StudyHub · Docker runtime architecture · source: docker-architecture.svg · derived from compose.yaml, deploy/compose.prod.yaml, Dockerfile, docker-entrypoint.sh, deploy/nginx/studyhub.conf and deploy/systemd/*</text>
+  <text x="1770" y="1576" class="tiny" text-anchor="end">Local stack: compose.yaml + compose.test.yaml</text>
+</svg>

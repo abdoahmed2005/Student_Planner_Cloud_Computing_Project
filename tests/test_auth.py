@@ -19,6 +19,14 @@ def test_registration_hashes_password(client):
     assert check_password_hash(user.password_hash, "password123")
 
 
+def test_get_on_post_only_route_returns_branded_405(client):
+    response = client.get("/auth/logout")
+    assert response.status_code == 405
+    assert b"Method not allowed" in response.data
+    assert b"That action needs a button" in response.data
+    assert b"405" in response.data
+
+
 def test_registration_rejects_duplicate_email_case_insensitive(client):
     register_user(client)
     client.post("/auth/logout")

@@ -1,4 +1,4 @@
-services:
++ervices:
   db:
     image: postgres:16-alpine
     environment:

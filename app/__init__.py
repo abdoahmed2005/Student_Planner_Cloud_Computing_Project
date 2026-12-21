@@ -296,6 +296,13 @@ def register_error_handlers(app: Flask) -> None:
     def not_found(error):
         return render_template("errors/404.html"), 404
 
+    @app.errorhandler(405)
+    def method_not_allowed(error):
+        # Mutations are POST-only (CSRF-protected forms). Opening such a URL
+        # directly, reloading an old confirmation page or following a stale
+        # bookmark lands here.
+        return render_template("errors/405.html"), 405
+
     @app.errorhandler(413)
     def too_large(error):
         max_mb = app.config.get("MAX_UPLOAD_MB", 25)

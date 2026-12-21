@@ -36,6 +36,32 @@ ssh -i "<path-to-key>\StudyHub-Key.pem" ec2-user@44.196.208.78
 
 Expected: the shell prompt changes to `[ec2-user@ip-... ~]$`.
 
+### One-command alternative (recommended for evidence capture)
+
+`scripts/ec2-verify.ps1` runs steps 1–11 below in a single SSH session and saves the transcript:
+
+```powershell
+cd "C:\Users\noha2\OneDrive\Desktop\Cloud\Cloud_Project"
+.\scripts\ec2-verify.ps1                                              # read-only checks
+.\scripts\ec2-verify.ps1 -SendTestEmailTo you@example.com             # + one real email
+.\scripts\ec2-verify.ps1 -WithRestore                                 # + backup/restore drill
+```
+
+| Part | What it does |
+| --- | --- |
+| `ec2-verify.ps1` | Checks TCP 22, makes a private copy of the `.pem` with an ACL OpenSSH accepts, uploads `scripts/ec2-verify.sh` over one SSH session, runs it, and stores the transcript in `evidence\ec2-verify-<UTC>.log`. |
+| `-SendTestEmailTo` | Also sends one real test email (step 10). |
+| `-WithRestore` | Also runs the backup and scratch-database restore drill (step 12). |
+| `-KeyPath`, `-InstanceHost`, `-SshUser` | Override the defaults (`..\StudyHub-Key.pem`, `44.196.208.78`, `ec2-user`). |
+
+The transcript ends with a count of non-zero exits; a failing `grep` with no
+match is a normal non-zero and not a failed check.
+
+If step 0 times out instead of prompting, the network or the instance is the
+problem, not the key: confirm the instance is `running`, the Elastic IP is still
+associated, the security group allows inbound `22` from your current public IP,
+and that your network (campus/corporate/VPN) allows **outbound** port 22.
+
 ---
 
 ## 1. Enter the project and prepare scripts

@@ -11,12 +11,16 @@ project works — architecture, data model, request lifecycle, security, and eve
 feature — see [`PROJECT_DOCUMENTATION.md`](PROJECT_DOCUMENTATION.md). For the
 visual deployment topology with users, VPC/subnets, security groups, IAM, EBS,
 S3, and numbered data flows, see [`ARCHITECTURE.md`](ARCHITECTURE.md) and its
-diagram [`architecture.svg`](architecture.svg). For the repeatable AWS CLI
+diagram [`architecture.svg`](architecture.svg); for the container-level view
+(host Nginx, Compose services, appnet bridge, EBS bind mount, local dev stack),
+see [`DOCKER_ARCHITECTURE.md`](DOCKER_ARCHITECTURE.md) and
+[`docker-architecture.svg`](docker-architecture.svg). For the repeatable AWS CLI
 checks, expected outputs, and the CLI-vs-Console comparison, see
 [`AWS_CLI_OPERATIONS.md`](AWS_CLI_OPERATIONS.md). For the assessed write-up —
 requirements, trade-offs, test evidence, cost analysis, contribution table and
-AI-assistance declaration — see [`TECHNICAL_REPORT.md`](TECHNICAL_REPORT.md)
-(A4 export: [`TECHNICAL_REPORT.pdf`](TECHNICAL_REPORT.pdf)). For copy-paste
+AI-assistance declaration — see
+[`Docs/StudyHub_Technical_Report.pdf`](Docs/StudyHub_Technical_Report.pdf).
+For copy-paste
 instance verification commands with a plain-English explanation of each
 command, see [`INSTANCE_TESTING.md`](INSTANCE_TESTING.md).
 
@@ -57,6 +61,17 @@ command, see [`INSTANCE_TESTING.md`](INSTANCE_TESTING.md).
 *Interactive-quality vector diagram: [`architecture.svg`](architecture.svg) ·
 PNG export: [`architecture.png`](architecture.png) · component and flow guide:
 [`ARCHITECTURE.md`](ARCHITECTURE.md).*
+
+### Docker runtime architecture
+
+![StudyHub Docker runtime architecture](docker-architecture.svg)
+
+*Host Nginx, the Compose services (`studyhub-app-1`, `studyhub-db-1`), the
+`appnet` bridge network, EBS bind mount vs named volume, and the local
+development stack. Vector source:
+[`docker-architecture.svg`](docker-architecture.svg) · PNG export:
+[`docker-architecture.png`](docker-architecture.png) · component and flow
+guide: [`DOCKER_ARCHITECTURE.md`](DOCKER_ARCHITECTURE.md).*
 
 - **Requests:** Browser → DuckDNS → Elastic IP → Nginx (443) → Gunicorn
   (`127.0.0.1:8000`) → Flask blueprints. Nginx is the only public process; the
@@ -127,7 +142,7 @@ Cloud_Project/
 │   ├── compose.prod.yaml      # binds 8000 to 127.0.0.1, log rotation, no-new-privileges
 │   ├── nginx/studyhub.conf
 │   └── systemd/               # studyhub.service + reminder service/timer
-├── scripts/                   # backup-db.sh, post-deploy-check.sh, aws-inventory.sh, s3-roundtrip.sh
+├── scripts/                   # backup-db.sh, post-deploy-check.sh, aws-inventory.sh, s3-roundtrip.sh, ec2-verify.{sh,ps1}
 ├── Dockerfile
 ├── docker-entrypoint.sh       # waits for DB, runs init-db, starts Gunicorn
 ├── compose.yaml               # app + db
@@ -137,9 +152,12 @@ Cloud_Project/
 ├── requirements-dev.txt
 ├── PROJECT_PROMPT.md
 ├── PROJECT_DOCUMENTATION.md   # full technical explanation
-├── ARCHITECTURE.md            # diagram guide: components, flows, boundaries
+├── ARCHITECTURE.md            # AWS diagram guide: components, flows, boundaries
 ├── architecture.svg           # AWS architecture diagram (source of truth)
 ├── architecture.png           # raster export of the diagram
+├── DOCKER_ARCHITECTURE.md     # Docker runtime diagram guide (containers, network, volumes)
+├── docker-architecture.svg    # Docker/Compose runtime diagram (source of truth)
+├── docker-architecture.png    # raster export of the Docker diagram
 ├── AWS_CLI_OPERATIONS.md      # AWS CLI deliverable and evidence workflow
 ├── TECHNICAL_REPORT.md        # assessed technical report (Markdown source)
 ├── TECHNICAL_REPORT.pdf       # A4 PDF export of the report (embedded figure)
@@ -935,8 +953,8 @@ PostgreSQL data lives outside the containers, so `down` and `up` are safe.
 tar -czf studyhub-deploy.tar.gz --exclude=__pycache__ --exclude=*.pyc --exclude=.env `
   Dockerfile docker-entrypoint.sh requirements.txt compose.yaml .dockerignore `
   app deploy scripts README.md PROJECT_DOCUMENTATION.md ARCHITECTURE.md architecture.svg architecture.png `
-  AWS_CLI_OPERATIONS.md TECHNICAL_REPORT.md TECHNICAL_REPORT.pdf `
-  INSTANCE_TESTING.md .env.example
+  DOCKER_ARCHITECTURE.md docker-architecture.svg docker-architecture.png `
+  AWS_CLI_OPERATIONS.md INSTANCE_TESTING.md .env.example
 scp -i StudyHub-Key.pem studyhub-deploy.tar.gz ec2-user@<ELASTIC_IP>:/tmp/
 ```
 

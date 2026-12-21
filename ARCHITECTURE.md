@@ -98,7 +98,9 @@ msedge --headless=new --disable-gpu --hide-scrollbars `
 ```
 
 Keep the `1800 × 1610` viewBox so labels and flows stay aligned. Related
-documents: [`README.md`](README.md) (deployment and runbook),
+documents: [`DOCKER_ARCHITECTURE.md`](DOCKER_ARCHITECTURE.md) (container-level
+Docker runtime diagram: services, `appnet`, volumes, local dev stack),
+[`README.md`](README.md) (deployment and runbook),
 [`PROJECT_DOCUMENTATION.md`](PROJECT_DOCUMENTATION.md) (full technical
 explanation), [`AWS_CLI_OPERATIONS.md`](AWS_CLI_OPERATIONS.md) (repeatable CLI
 checks and evidence capture).
